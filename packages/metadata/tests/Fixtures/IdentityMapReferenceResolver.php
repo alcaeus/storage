@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Alcaeus\Tests\Metadata\Fixtures;
 
 use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\Reference\ReadsIdentifiers;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
 
@@ -14,6 +15,8 @@ use function is_int;
 /** A minimal version of what a storage layer has to provide: lazy loading and an identity map */
 class IdentityMapReferenceResolver implements ReferenceResolver
 {
+    use ReadsIdentifiers;
+
     /** @var array<string, object> */
     private array $objects = [];
 
@@ -48,7 +51,7 @@ class IdentityMapReferenceResolver implements ReferenceResolver
 
         $object = $metadata->class->newLazyGhost(
             function (object $object) use ($store, $identifier, $registry): void {
-                $registry->getCodec($store->name)
+                $registry->getCodec($store->name, $this)
                     ->hydrate($object, $this->documents[$identifier]);
             },
         );

@@ -9,6 +9,7 @@ use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\MongoDB\MongoDBFormat;
 use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\ObjectMetadata;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Tests\Metadata\Fixtures\DocumentWithoutId;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use MongoDB\BSON\Document as BSONDocument;
@@ -29,7 +30,12 @@ class ObjectCodecTest extends TestCase
     protected function setUp(): void
     {
         $this->metadata = $this->getMetadataForClass(TestDocumentA::class);
-        $this->documentType = new ObjectCodec($this->metadata, new MongoDBFormat(), new MetadataRegistry());
+        $this->documentType = new ObjectCodec(
+            $this->metadata,
+            new MongoDBFormat(),
+            new MetadataRegistry(),
+            new UnresolvableReferenceResolver(),
+        );
     }
 
     private function getMetadataForClass(string $className): ObjectMetadata
@@ -199,7 +205,7 @@ class ObjectCodecTest extends TestCase
 
     public function testObjectsWithoutIdentifierCanBeEncodedAndDecoded(): void
     {
-        $codec = new ObjectCodec($this->getMetadataForClass(DocumentWithoutId::class), new MongoDBFormat(), new MetadataRegistry());
+        $codec = new ObjectCodec($this->getMetadataForClass(DocumentWithoutId::class), new MongoDBFormat(), new MetadataRegistry(), new UnresolvableReferenceResolver());
         $object = new DocumentWithoutId();
         $object->name = 'Ada';
 

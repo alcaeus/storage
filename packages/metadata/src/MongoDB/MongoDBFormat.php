@@ -8,6 +8,7 @@ use Alcaeus\Metadata\Codec\Codec;
 use Alcaeus\Metadata\Format\BaseFormat;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\ObjectMetadata;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Type\ReferenceType;
 use MongoDB\BSON\ObjectId;
 
@@ -39,9 +40,12 @@ final class MongoDBFormat extends BaseFormat
         return new MapCodec($itemCodec);
     }
 
-    protected function mappedObjectCodec(ObjectMetadata $metadata, MetadataRegistry $registry): Codec
-    {
-        return new ObjectCodec($metadata, $this, $registry);
+    protected function mappedObjectCodec(
+        ObjectMetadata $metadata,
+        MetadataRegistry $registry,
+        ReferenceResolver $resolver,
+    ): Codec {
+        return new ObjectCodec($metadata, $this, $registry, $resolver);
     }
 
     protected function plainObjectCodec(string $className): Codec
@@ -49,9 +53,9 @@ final class MongoDBFormat extends BaseFormat
         return new PlainObjectCodec($className);
     }
 
-    protected function referenceCodec(ReferenceType $type, MetadataRegistry $registry): Codec
+    protected function referenceCodec(ReferenceType $type, MetadataRegistry $registry, ReferenceResolver $resolver): Codec
     {
-        $codec = parent::referenceCodec($type, $registry);
+        $codec = parent::referenceCodec($type, $registry, $resolver);
 
         return $type instanceof DbReferenceType
             ? new DbRefCodec($type->store, $codec)

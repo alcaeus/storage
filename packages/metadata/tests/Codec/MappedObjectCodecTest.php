@@ -8,6 +8,7 @@ use Alcaeus\Metadata\Codec\MappedObjectCodec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -50,7 +51,10 @@ class MappedObjectCodecTest extends TestCase
     {
         $registry = new MetadataRegistry();
 
-        return new class ($registry->getMetadata(TestDocumentA::class), new JsonFormat(), $registry) extends MappedObjectCodec {
+        $metadata = $registry->getMetadata(TestDocumentA::class);
+        $resolver = new UnresolvableReferenceResolver();
+
+        return new class ($metadata, new JsonFormat(), $registry, $resolver) extends MappedObjectCodec {
             public function canDecode(mixed $value): bool
             {
                 return is_array($value);
@@ -75,7 +79,7 @@ class MappedObjectCodecTest extends TestCase
              *
              * @return array<string, mixed>
              */
-            protected function createRecord(array $fields): array
+            public function createRecord(array $fields): array
             {
                 return $fields;
             }

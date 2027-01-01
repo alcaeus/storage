@@ -15,6 +15,7 @@ use Alcaeus\Metadata\Exception\Format\UnsupportedType;
 use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Metadata\Json\ObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\Account;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
@@ -100,9 +101,9 @@ class JsonFormatTest extends TestCase
     public function testListsAndMapsRejectOtherValues(): void
     {
         $format = new JsonFormat();
-        $list = $format->codecFor(Type::list(Type::int()), new MetadataRegistry());
-        $map = $format->codecFor(Type::dict(Type::int()), new MetadataRegistry());
-        $plain = $format->codecFor(Type::object(stdClass::class), new MetadataRegistry());
+        $list = $format->codecFor(Type::list(Type::int()), new MetadataRegistry(), new UnresolvableReferenceResolver());
+        $map = $format->codecFor(Type::dict(Type::int()), new MetadataRegistry(), new UnresolvableReferenceResolver());
+        $plain = $format->codecFor(Type::object(stdClass::class), new MetadataRegistry(), new UnresolvableReferenceResolver());
 
         self::assertFalse($list->canDecode(['a' => 1]));
         self::assertFalse($map->canDecode(1));
@@ -133,7 +134,7 @@ class JsonFormatTest extends TestCase
     public function testClassesThatWouldLoseDataAreRejected(string $className): void
     {
         $this->expectException(UnsupportedType::class);
-        (new JsonFormat())->codecFor(Type::object($className), new MetadataRegistry());
+        (new JsonFormat())->codecFor(Type::object($className), new MetadataRegistry(), new UnresolvableReferenceResolver());
     }
 
     public function testDatesAndUuidsUseStringCodecs(): void
@@ -142,11 +143,11 @@ class JsonFormatTest extends TestCase
 
         self::assertEquals(
             new StringDateTimeCodec(),
-            $format->codecFor(Type::object(DateTimeImmutable::class), new MetadataRegistry()),
+            $format->codecFor(Type::object(DateTimeImmutable::class), new MetadataRegistry(), new UnresolvableReferenceResolver()),
         );
         self::assertEquals(
             new StringUuidCodec(),
-            $format->codecFor(Type::object(Uuid::class), new MetadataRegistry()),
+            $format->codecFor(Type::object(Uuid::class), new MetadataRegistry(), new UnresolvableReferenceResolver()),
         );
     }
 

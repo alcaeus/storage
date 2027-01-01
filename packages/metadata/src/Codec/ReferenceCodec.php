@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Alcaeus\Metadata\Codec;
 
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
-use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
 use Alcaeus\Metadata\Exception\Reference\NotReferenceable;
 use Alcaeus\Metadata\Exception\Store\StoreClassMismatch;
 use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Metadata\Format\Format;
 use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Metadata\Type\ReferenceType;
 
@@ -21,6 +21,7 @@ final readonly class ReferenceCodec implements Codec
         private ReferenceType $type,
         private Format $format,
         private MetadataRegistry $registry,
+        private ReferenceResolver $resolver,
     ) {
     }
 
@@ -36,7 +37,7 @@ final readonly class ReferenceCodec implements Codec
         }
 
         // The resolver reads from the target store, which may use another format, so it gets the PHP value
-        return $this->registry->referenceResolver->getReference(
+        return $this->resolver->getReference(
             $this->targetStore(),
             $this->identifierCodec()->decode($value),
             $this->registry,
@@ -49,21 +50,19 @@ final readonly class ReferenceCodec implements Codec
         return $value instanceof $this->type->referencedClass;
     }
 
-    /** Returns the identifier of the object as stored, without loading the object */
+    /**
+     * Returns the identifier of the object as stored, without loading the object. The resolver provides the identifier,
+     * and may return null to leave the reference empty
+     */
     public function encode(mixed $value): mixed
     {
         if (! $this->canEncode($value)) {
             throw UnsupportedValue::invalidEncodableValue($value);
         }
 
-        $this->targetStore();
+        $identifier = $this->resolver->getIdentifier($this->targetStore(), $value, $this->registry);
 
-        $identifier = $this->identifier();
-        if (! $identifier->property->isInitialized($value) || $identifier->getValue($value) === null) {
-            throw new MissingIdentifier($this->type->referencedClass);
-        }
-
-        return $this->identifierCodec()->encode($identifier->getValue($value));
+        return $identifier === null ? null : $this->identifierCodec()->encode($identifier);
     }
 
     /** @return StoreMetadata<object> */
@@ -86,6 +85,6 @@ final readonly class ReferenceCodec implements Codec
     /** Not kept, as building it loads the metadata of the referenced class */
     private function identifierCodec(): Codec
     {
-        return $this->format->codecFor($this->identifier()->type, $this->registry);
+        return $this->format->codecFor($this->identifier()->type, $this->registry, $this->resolver);
     }
 }

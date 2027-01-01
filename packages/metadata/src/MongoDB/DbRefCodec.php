@@ -45,11 +45,14 @@ final readonly class DbRefCodec implements Codec
         return $this->identifierCodec->canEncode($value);
     }
 
-    public function encode(mixed $value): Document
+    public function encode(mixed $value): ?Document
     {
-        return Document::fromPHP([
+        $identifier = $this->identifierCodec->encode($value);
+
+        // The resolver may leave a reference empty
+        return $identifier === null ? null : Document::fromPHP([
             '$ref' => $this->store,
-            '$id' => $this->identifierCodec->encode($value),
+            '$id' => $identifier,
         ]);
     }
 }

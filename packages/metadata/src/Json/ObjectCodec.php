@@ -41,7 +41,7 @@ final class ObjectCodec extends MappedObjectCodec
     }
 
     /** @param array<string, mixed> $fields */
-    protected function createRecord(array $fields): stdClass
+    public function createRecord(array $fields): stdClass
     {
         return (object) $fields;
     }

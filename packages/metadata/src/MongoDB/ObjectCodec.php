@@ -60,7 +60,7 @@ final class ObjectCodec extends MappedObjectCodec implements DocumentCodec
     }
 
     /** @param array<string, mixed> $fields */
-    protected function createRecord(array $fields): BSONDocument
+    public function createRecord(array $fields): BSONDocument
     {
         return BSONDocument::fromPHP($fields);
     }

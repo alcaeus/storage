@@ -9,6 +9,7 @@ use Alcaeus\Metadata\Codec\StringDateTimeCodec;
 use Alcaeus\Metadata\Format\BaseFormat;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\ObjectMetadata;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
 
 /**
  * Stores values as JSON
@@ -22,8 +23,11 @@ final class JsonFormat extends BaseFormat
         return new StringDateTimeCodec($className);
     }
 
-    protected function mappedObjectCodec(ObjectMetadata $metadata, MetadataRegistry $registry): Codec
-    {
-        return new ObjectCodec($metadata, $this, $registry);
+    protected function mappedObjectCodec(
+        ObjectMetadata $metadata,
+        MetadataRegistry $registry,
+        ReferenceResolver $resolver,
+    ): Codec {
+        return new ObjectCodec($metadata, $this, $registry, $resolver);
     }
 }

@@ -25,6 +25,14 @@ class IdTest extends TestCase
         self::assertEquals(Type::string(), $metadata->type);
     }
 
+    public function testGeneratedIdentifier(): void
+    {
+        $property = new ReflectionProperty(TestDocument::class, 'field');
+
+        self::assertFalse((new Id())->createMetadata($property)->generated);
+        self::assertTrue((new Id(generated: true))->createMetadata($property)->generated);
+    }
+
     public function testIdFieldWithExplicitType(): void
     {
         $metadata = (new Id('int'))->createMetadata(new ReflectionProperty(TestDocument::class, 'field'));

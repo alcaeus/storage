@@ -214,7 +214,7 @@ Out of scope: schema generation and migrations, joins, and optimistic locking.
 One pull request each.
 
 - [x] **1. Monorepo.** Move the library to `packages/metadata`, add the root package and the per-package CI job.
-- [ ] **2. Mapping changes.** The rows above. No storage code.
+- [x] **2. Mapping changes.** The rows above. No storage code.
 - [ ] **3. Reading.** `Storage`, `ObjectManager`, identity map, `find()`, lazy references, `InMemoryAdapter`.
 - [ ] **4. Writing.** Unit of work, change tracking, ordering, generated identifiers, `findBy()`, contract tests.
 - [ ] **5. MongoDB adapter.**

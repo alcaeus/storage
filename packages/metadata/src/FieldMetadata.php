@@ -17,11 +17,15 @@ class FieldMetadata implements Metadata
     }
     // phpcs:enable
 
-    /** @param Type<mixed> $type */
+    /**
+     * @param Type<mixed> $type
+     * @param bool        $generated Whether the storage generates the value, which only identifiers support
+     */
     public function __construct(
         public readonly ReflectionProperty $property,
         public readonly string $fieldName,
         public readonly Type $type = new BuiltinType(TypeIdentifier::MIXED),
+        public readonly bool $generated = false,
     ) {
     }
 
