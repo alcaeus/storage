@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="alcaeus/metadata">
-    <description>Coding standard for Alcaeus Metadata library</description>
+<ruleset name="alcaeus/storage-monorepo">
+    <description>Coding standard for the Alcaeus storage monorepo</description>
 
     <!-- Use Doctrine Coding Standard -->
     <rule ref="Doctrine"/>
@@ -20,8 +20,8 @@
     </rule>
 
     <!-- Scan these directories -->
-    <file>src</file>
-    <file>tests</file>
+    <file>bin</file>
+    <file>packages</file>
 
     <!-- Show progress -->
     <arg value="p"/>

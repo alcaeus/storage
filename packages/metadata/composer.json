@@ -1,0 +1,49 @@
+{
+  "name": "alcaeus/metadata",
+  "description": "A library to parse and manage mapping metadata",
+  "type": "library",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Andreas Braun",
+      "email": "work@alcaeus.org"
+    }
+  ],
+  "require": {
+    "php": "^8.4",
+    "alcaeus/graph": "*@dev",
+    "phpstan/phpdoc-parser": "^1.30|^2.0",
+    "symfony/type-info": "^7.3 || ^8.0"
+  },
+  "require-dev": {
+    "ext-mongodb": "^2.1",
+    "mongodb/mongodb": "^2.1",
+    "phpunit/phpunit": "^12.4",
+    "symfony/uid": "^7.3 || ^8.0"
+  },
+  "conflict": {
+    "ext-mongodb": "<2.1",
+    "mongodb/mongodb": "<2.1",
+    "symfony/uid": "<7.3"
+  },
+  "autoload": {
+    "psr-4": {
+      "Alcaeus\\Metadata\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Alcaeus\\Tests\\Metadata\\": "tests/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "sort-packages": true
+  },
+  "suggest": {
+    "ext-mongodb": "To use MongoDBFormat, version 2.1 or higher",
+    "mongodb/mongodb": "To use MongoDBFormat, version 2.1 or higher",
+    "symfony/uid": "To map UUID properties"
+  }
+}

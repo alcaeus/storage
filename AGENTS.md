@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Guidance for agents working on `alcaeus/metadata`, an experimental library for MongoDB mapping metadata. See the
-[README](README.md) for usage.
+Guidance for agents working on the storage monorepo, experimental libraries to map PHP objects to storage and to read and
+write them. See the [README](README.md) for the packages, and [the plan](docs/storage-plan.md) for the design.
 
 ## Commands
 
@@ -14,12 +14,18 @@ vendor/bin/phpunit
 vendor/bin/phpstan analyse
 vendor/bin/phpcs
 vendor/bin/phpcbf
+bash bin/check-package metadata
 ```
 
 Run the tests, PHPStan (level 10) and phpcs (Doctrine coding standard) before opening a pull request. No MongoDB server
 is needed.
 
 ## Layout
+
+Each package is in `packages/<name>`, with its own `composer.json`, `phpunit.xml.dist`, `src` and `tests`. The root
+`composer.json` (`alcaeus/storage-monorepo`) installs all of them and `replace`s them.
+
+`packages/metadata` (`alcaeus/metadata`, namespace `Alcaeus\Metadata`):
 
 - `src/Attribute`: `#[MappedObject]`, `#[Field]`, `#[Id]` and `#[Reference]`, which build the metadata
 - `src/Loader`: the `Loader` interface and `AttributeLoader`
@@ -32,18 +38,22 @@ is needed.
 - `src/MetadataRegistry.php`: loads metadata, holds the stores and links classes in a graph
 - `tests`: PHPUnit tests mirroring `src`, with fixtures in `Fixtures` directories
 
+A dependency belongs in the `composer.json` of the package that uses it, and also in the root `composer.json`:
+requirements of a single adapter only as `require-dev` and `suggest` there. A new package also needs an entry in the
+root `replace`, `autoload` and `autoload-dev`, in `phpstan.neon`, and in the `package` job of the tests workflow.
+
 ## Conventions
 
 - Metadata loading must stay lazy, so that classes can reference themselves or each other. Reading
   `ObjectMetadata::$className` must not load the metadata, and `Loader::isMapped()` must be cheap.
-- Only `src/MongoDB` may use `ext-mongodb` or `mongodb/mongodb`, which are optional.
-- Tests that need MongoDB go in `tests/MongoDB`. CI runs all others without it, so they use `JsonFormat`.
+- In `packages/metadata`, only `src/MongoDB` may use `ext-mongodb` or `mongodb/mongodb`, which are optional.
+- Tests of `alcaeus/metadata` that need MongoDB go in `tests/MongoDB`. CI runs all others without it, so they use `JsonFormat`.
 - Metadata describes types and never names a codec or a format. Only `StoreMetadata` and formats do.
 - The registry walks the types of the fields to connect classes, so a new wrapping type has to be handled there.
 - Loading referenced objects and tracking their identity belong to the `ReferenceResolver` implementation, not to this
   library. Encoding a reference must not load the referenced object.
 - A new property type needs a `Codec` implementation, a mapping in the formats, tests for both, and a row in the types
-  table of the README.
-- Keep `// phpcs:disable` and `// phpcs:enable` comments around property hooks, as in `src/ObjectMetadata.php`.
+  table of the package README.
+- Keep `// phpcs:disable` and `// phpcs:enable` comments around property hooks, as in `packages/metadata/src/ObjectMetadata.php`.
 - Import functions with `use function` statements at the top of the file.
 - Tests require coverage metadata such as `#[CoversClass]`, and new ones use the `Alcaeus\Tests\Metadata` namespace.
