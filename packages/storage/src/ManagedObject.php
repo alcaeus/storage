@@ -15,6 +15,14 @@ final class ManagedObject
     public mixed $record = null;
 
     /**
+     * The encoded fields as they were last read or written, serialized and indexed by their name in the record. Null as
+     * long as the object is not loaded
+     *
+     * @var array<string, string>|null
+     */
+    public ?array $snapshot = null;
+
+    /**
      * @param mixed  $identifier The PHP value of the identifier
      * @param string $key        Identifies the object within its store
      */
@@ -22,6 +30,7 @@ final class ManagedObject
         public readonly string $storeName,
         public readonly mixed $identifier,
         public readonly string $key,
+        public ObjectState $state = ObjectState::Managed,
     ) {
     }
 }

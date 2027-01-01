@@ -15,7 +15,7 @@ Libraries to map PHP objects to storage, and to read and write them.
 | Package | Description |
 |---|---|
 | [`alcaeus/metadata`](packages/metadata/README.md) | Mapping metadata and codecs for BSON and JSON |
-| [`alcaeus/storage`](packages/storage/README.md) | Reads mapped objects through storage adapters, with an in-memory adapter |
+| [`alcaeus/storage`](packages/storage/README.md) | Reads and writes mapped objects through storage adapters, with an in-memory adapter |
 
 The [plan](docs/storage-plan.md) describes the packages that are still to come.
 

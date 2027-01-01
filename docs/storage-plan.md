@@ -212,7 +212,7 @@ One pull request each.
 - [x] **1. Monorepo.** Move the library to `packages/metadata`, add the root package and the per-package CI job.
 - [x] **2. Mapping changes.** The rows above. No storage code.
 - [x] **3. Reading.** `Storage`, `ObjectManager`, identity map, `find()`, lazy references, `InMemoryAdapter`.
-- [ ] **4. Writing.** Unit of work, change tracking, ordering, `findBy()`, contract tests.
+- [x] **4. Writing.** Unit of work, change tracking, ordering, `findBy()`, contract tests.
 - [ ] **5. MongoDB adapter.**
 - [ ] **6. SQL adapter.** `SqlFormat` and the DBAL adapter.
 - [ ] **7. REST adapter.**
