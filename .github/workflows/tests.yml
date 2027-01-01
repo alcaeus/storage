@@ -154,6 +154,7 @@ jobs:
           - storage
           - storage-mongodb
           - storage-dbal
+          - storage-rest
 
     steps:
     - name: Checkout code
