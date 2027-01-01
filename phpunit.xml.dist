@@ -11,17 +11,17 @@
     <testsuites>
         <!-- Runs without ext-mongodb and mongodb/mongodb -->
         <testsuite name="core">
-            <directory>tests</directory>
-            <exclude>tests/MongoDB</exclude>
+            <directory>packages/*/tests</directory>
+            <exclude>packages/metadata/tests/MongoDB</exclude>
         </testsuite>
         <testsuite name="mongodb">
-            <directory>tests/MongoDB</directory>
+            <directory>packages/metadata/tests/MongoDB</directory>
         </testsuite>
     </testsuites>
 
     <source restrictNotices="true" restrictWarnings="true">
         <include>
-            <directory>src</directory>
+            <directory>packages/*/src</directory>
         </include>
     </source>
 </phpunit>

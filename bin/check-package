@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Installs and checks a package on its own, so that undeclared dependencies are caught:
+#
+#   bash bin/check-package metadata
+#
+# Works on temporary copies of the packages, which are left in the temporary directory. The checkout is not modified.
+# PHPSTAN names the PHPStan binary, by default the one of the monorepo.
+set -euo pipefail
+
+package=$1
+root=$(cd "$(dirname "$0")/.." && pwd)
+phpstan=${PHPSTAN:-$root/vendor/phpstan/phpstan/phpstan.phar}
+
+# Changes to a fresh copy of the package, next to copies of the packages it may depend on
+enter_copy() {
+    local work
+    work=$(mktemp -d)
+    tar -C "$root" --exclude vendor --exclude composer.lock -cf - packages | tar -C "$work" -xf -
+    cd "$work/packages/$package"
+    composer config repositories.monorepo '{"type": "path", "url": "../*"}'
+}
+
+echo "--- Tests with the dependencies of alcaeus/$package"
+enter_copy
+composer update --no-interaction --no-progress
+vendor/bin/phpunit
+
+echo "--- Source of alcaeus/$package without its development dependencies"
+enter_copy
+php "$root/bin/without-dev-dependencies.php" composer.json
+# A copy of PHPStan, as it would load the autoloader of a project it is installed in, and with it the monorepo's
+cp "$phpstan" ../../phpstan.phar
+composer update --no-interaction --no-progress --no-dev
+# The monorepo passes at this level, so errors come from classes and functions that are not installed
+php ../../phpstan.phar analyse --no-progress --configuration="$root/bin/phpstan-package.neon" src

@@ -1,0 +1,4 @@
+# Used by bin/check-package. Keep in line with phpstan.neon, so that only missing dependencies cause errors
+parameters:
+    level: 10
+    treatPhpDocTypesAsCertain: false

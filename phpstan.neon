@@ -1,5 +1,5 @@
 parameters:
     level: 10
     paths:
-        - src
+        - packages/metadata/src
     treatPhpDocTypesAsCertain: false

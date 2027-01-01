@@ -1,6 +1,6 @@
 {
-  "name": "alcaeus/metadata",
-  "description": "A library to parse and manage metadata",
+  "name": "alcaeus/storage-monorepo",
+  "description": "Mapping and storage of PHP objects: the monorepo of the alcaeus/metadata and alcaeus/storage packages",
   "type": "library",
   "license": "MIT",
   "authors": [
@@ -24,6 +24,9 @@
     "squizlabs/php_codesniffer": "^3.8",
     "symfony/uid": "^7.3 || ^8.0"
   },
+  "replace": {
+    "alcaeus/metadata": "self.version"
+  },
   "conflict": {
     "ext-mongodb": "<2.1",
     "mongodb/mongodb": "<2.1",
@@ -31,12 +34,12 @@
   },
   "autoload": {
     "psr-4": {
-      "Alcaeus\\Metadata\\": "src/"
+      "Alcaeus\\Metadata\\": "packages/metadata/src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "Alcaeus\\Tests\\Metadata\\": "tests/"
+      "Alcaeus\\Tests\\Metadata\\": "packages/metadata/tests/"
     }
   },
   "config": {
