@@ -17,8 +17,8 @@ vendor/bin/phpcbf
 bash bin/check-package metadata
 ```
 
-Run the tests, PHPStan (level 10) and phpcs (Doctrine coding standard) before opening a pull request. No MongoDB server
-is needed.
+Run the tests, PHPStan (level 10) and phpcs (Doctrine coding standard) before opening a pull request. A MongoDB server is
+only needed for the tests of the MongoDB adapter, which are skipped without `MONGODB_URI`.
 
 ## Layout
 
@@ -46,6 +46,9 @@ Each package is in `packages/<name>`, with its own `composer.json`, `phpunit.xml
 - `src/Test`: the contract tests that every adapter has to pass
 - `src/Adapter`: the adapter interfaces and `InMemoryAdapter`. Adapters never see objects or property names
 
+`packages/storage-mongodb` (`alcaeus/storage-mongodb`, namespace `Alcaeus\Storage\MongoDB`) is the MongoDB adapter.
+Its tests are skipped unless `MONGODB_URI` is set.
+
 A dependency belongs in the `composer.json` of the package that uses it, and also in the root `composer.json`:
 requirements of a single adapter only as `require-dev` and `suggest` there. A new package also needs an entry in the
 root `replace`, `autoload` and `autoload-dev`, in `phpstan.neon`, and in the `package` job of the tests workflow.
@@ -55,6 +58,7 @@ root `replace`, `autoload` and `autoload-dev`, in `phpstan.neon`, and in the `pa
 - Metadata loading must stay lazy, so that classes can reference themselves or each other. Reading
   `ObjectMetadata::$className` must not load the metadata, and `Loader::isMapped()` must be cheap.
 - In `packages/metadata`, only `src/MongoDB` may use `ext-mongodb` or `mongodb/mongodb`, which are optional.
+  `packages/storage` must not use them.
 - Tests of `alcaeus/metadata` that need MongoDB go in `tests/MongoDB`. CI runs all others without it, so they use `JsonFormat`.
 - Metadata describes types and never names a codec or a format. Only `StoreMetadata` and formats do.
 - The registry walks the types of the fields to connect classes, so a new wrapping type has to be handled there.

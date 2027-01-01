@@ -27,6 +27,9 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
 
+    - name: Start MongoDB
+      uses: ./.github/actions/mongodb
+
     - name: Setup PHP and Dependencies
       uses: ./.github/actions/setup
       with:
@@ -54,6 +57,9 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
+
+    - name: Start MongoDB
+      uses: ./.github/actions/mongodb
 
     - name: Setup PHP and Dependencies
       uses: ./.github/actions/setup
@@ -105,6 +111,7 @@ jobs:
         package:
           - metadata
           - storage
+          - storage-mongodb
 
     steps:
     - name: Checkout code
@@ -117,6 +124,10 @@ jobs:
         extensions: mongodb
         coverage: none
         tools: phpstan
+
+    - name: Start MongoDB
+      if: matrix.package == 'storage-mongodb'
+      uses: ./.github/actions/mongodb
 
     - name: Check the package
       run: PHPSTAN="$(which phpstan)" bash bin/check-package ${{ matrix.package }}

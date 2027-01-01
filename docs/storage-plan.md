@@ -223,7 +223,7 @@ One pull request each.
 - [x] **2. Mapping changes.** The rows above. No storage code.
 - [x] **3. Reading.** `Storage`, `ObjectManager`, identity map, `find()`, lazy references, `InMemoryAdapter`.
 - [x] **4. Writing.** Unit of work, change tracking, ordering, `findBy()`, contract tests.
-- [ ] **5. MongoDB adapter.**
+- [x] **5. MongoDB adapter.**
 - [ ] **6. SQL adapter.** `SqlFormat` and the DBAL adapter.
 - [ ] **7. REST adapter.**
 - [ ] **8. Batch loading.** Load pending references of a store in one query, to avoid one per object.
