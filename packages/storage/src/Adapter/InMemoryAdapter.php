@@ -28,7 +28,7 @@ use function unserialize;
 use function usort;
 
 /** Keeps records in memory, for tests. Records are JSON objects, so the format has to be one that creates those */
-final class InMemoryAdapter implements Reader, Writer, Transactional
+final class InMemoryAdapter implements BatchReader, Writer, Transactional
 {
     /** @var array<int, stdClass> */
     private array $records = [];
@@ -90,6 +90,26 @@ final class InMemoryAdapter implements Reader, Writer, Transactional
         }
 
         return $copies;
+    }
+
+    /**
+     * @param non-empty-list<mixed> $identifiers
+     *
+     * @return list<stdClass>
+     */
+    public function findMany(string $identifierField, array $identifiers): array
+    {
+        $records = [];
+        foreach ($identifiers as $identifier) {
+            $record = $this->find($identifierField, $identifier);
+            if ($record === null) {
+                continue;
+            }
+
+            $records[] = $record;
+        }
+
+        return $records;
     }
 
     public function insert(string $identifierField, mixed $record): void
