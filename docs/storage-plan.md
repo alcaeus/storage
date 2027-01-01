@@ -18,6 +18,7 @@ or output, but a component next to it does.
 | How are objects written? | A unit of work: `persist()`, `remove()`, `flush()`, with change tracking |
 | What does SQL support cover? | What DBAL does portably. Adapters declare what they can do through interfaces |
 | What is a "JSON API"? | A plain REST service that speaks JSON, not the [JSON:API](https://jsonapi.org) specification |
+| Who assigns identifiers? | The application. Identifiers that the backend generates are not supported |
 | Where does it live? | A monorepo with the mapping library. [`alcaeus/graph`](https://github.com/alcaeus/graph) stays separate |
 
 ## Packages
@@ -79,7 +80,7 @@ Adapters declare capabilities through interfaces, so that a view or a read-only 
 | `BatchReader` | `findMany(identifierField, identifiers)` |
 
 - Field names and values are given as stored. Adapters never see property names or PHP values.
-- `insert()` returns the identifier if the backend generated it.
+- `insert()` gets a record that already holds its identifier.
 - `update()` gets both the changed fields and the whole record, and uses what it needs: `$set` and `$unset` in MongoDB,
   changed columns in SQL, `PATCH` or `PUT` over HTTP.
 - `update()` and `delete()` fail if nothing matched.
@@ -113,17 +114,14 @@ Adapters declare capabilities through interfaces, so that a view or a read-only 
 ### Flushing
 
 - Everything that can be checked is checked before the first write: references to objects that were not persisted,
-  changes in a read-only store, changed identifiers and unbreakable cycles.
-- Inserts are ordered so that referenced objects come first, which generated identifiers and foreign keys need. Then
+  changes in a read-only store and changed identifiers.
+- Inserts are ordered so that referenced objects come first, which foreign keys need. Then
   updates, then deletes in reverse order. Removed objects are loaded to find that order.
 - A cycle of new objects is broken at a reference that is a nullable property: it is inserted empty and updated
-  afterwards. A cycle without one is inserted as it is if the identifiers are assigned by the application, and fails if
-  one of them is generated.
+  afterwards. A cycle without one is inserted as it is.
 - A reference to a new object that was not persisted fails. Nothing cascades.
 - Adjacent writes with the same transaction scope run in one transaction. **A flush across scopes is not atomic.**
   The error says what was written.
-- Generated identifiers are set on the objects once their transaction is committed, so that a rolled-back or retried
-  transaction leaves the objects alone.
 - After a failed write the manager is closed and has to be discarded.
 
 ## Changes to the mapping
@@ -135,17 +133,17 @@ These come first, as the component cannot be built without them.
 | The `ReferenceResolver` is a property of `MetadataRegistry` | Each manager needs its own identity map, but all should share metadata. The manager and the registry would also depend on each other | Pass the resolver to `getCodec()`, carried through `Format::codecFor()` |
 | `ReferenceCodec` reads the identifier of a referenced object itself | The manager cannot know which objects a record refers to, also from embedded objects, and cannot leave a reference empty to break a cycle | The resolver provides the identifier: `ReferenceResolver::getIdentifier()` |
 | `decode()` creates a new ghost and sets the identifier itself | The manager has to look up the identifier before creating an object | Add `decodeIdentifier($record)` to `HydratingCodec` |
-| `encode()` returns a whole record, and reads every property | No per-field comparison. It throws for a generated identifier that is not set, or for a property that the stored record did not have | Add `encodeFields($object)`, which skips uninitialized properties, and make `createRecord()` public |
+| `encode()` returns a whole record, and reads every property | No per-field comparison. It throws for a property that the stored record did not have | Add `encodeFields($object)`, which skips uninitialized properties, and make `createRecord()` public |
 | Only `ObjectCodec` knows that the identifier is `_id`, and field codecs are private | Queries and updates need the stored name and the codec of a property | Add `storedFieldName($property)` and `fieldCodec($property)` |
-| Nothing marks a generated identifier | The manager has to know whether to expect one | `#[Id(generated: true)]` |
 
 Changing `Format::codecFor()` and `ReferenceResolver` breaks the interfaces, which is fine while the library is
 unpublished.
 
 ## Identifiers
 
-- Application-assigned (`ObjectId`, `Uuid`, natural keys) works everywhere.
-- Backend-generated (auto-increment, `POST` to a service) is marked with `#[Id(generated: true)]`.
+- The application assigns identifiers (`ObjectId`, `Uuid`, natural keys), and has to set one before persisting an
+  object.
+- Identifiers that the backend generates (auto-increment, `POST` to a service) are out of scope.
 - Composite identifiers stay out of scope. SQL tables with composite keys cannot be mapped yet.
 
 ## Queries
@@ -162,7 +160,6 @@ records are passed to `ObjectManager::hydrate($store, $record)` and join the ide
 
 - A thin layer over `MongoDB\Collection`, using raw BSON documents and no collection codec.
 - Transactions need a replica set, so they are switched on explicitly.
-- Identifiers are application-assigned; the driver generates `ObjectId`s for generated ones.
 
 ### SQL
 
@@ -173,7 +170,6 @@ Uses `doctrine/dbal` 4, without the ORM.
 | `insert()`, `update()`, `delete()` with quoting left to the caller | Quoting table and column names |
 | `QueryBuilder`, including limit and offset per platform | Building criteria, and `IS NULL` |
 | `transactional()`, with savepoints | Nothing |
-| `lastInsertId()` | One generated integer key per table. Other generators are not supported at first |
 | No portable upsert or `RETURNING` | Not needed: the manager knows whether to insert or update |
 
 A table is read and written; a view is only read.
@@ -197,8 +193,8 @@ Out of scope: schema generation and migrations, joins, and optimistic locking.
 - Built on PSR-18 and PSR-17, so the application brings the HTTP client and adds authentication there.
 - Default conventions: `GET`, `PATCH` and `DELETE` on `/{resource}/{id}`, `GET` and `POST` on `/{resource}`. A `404`
   means not found.
-- Services differ, so a `Dialect` decides URLs, methods, the response envelope, pagination, the query parameters and
-  where a generated identifier comes from.
+- Services differ, so a `Dialect` decides URLs, methods, the response envelope, pagination and the query
+  parameters.
 - No transactions. A failed flush leaves earlier requests applied.
 
 ## Testing
@@ -214,16 +210,15 @@ Out of scope: schema generation and migrations, joins, and optimistic locking.
 One pull request each.
 
 - [x] **1. Monorepo.** Move the library to `packages/metadata`, add the root package and the per-package CI job.
-- [ ] **2. Mapping changes.** The rows above. No storage code.
+- [x] **2. Mapping changes.** The rows above. No storage code.
 - [ ] **3. Reading.** `Storage`, `ObjectManager`, identity map, `find()`, lazy references, `InMemoryAdapter`.
-- [ ] **4. Writing.** Unit of work, change tracking, ordering, generated identifiers, `findBy()`, contract tests.
+- [ ] **4. Writing.** Unit of work, change tracking, ordering, `findBy()`, contract tests.
 - [ ] **5. MongoDB adapter.**
 - [ ] **6. SQL adapter.** `SqlFormat` and the DBAL adapter.
 - [ ] **7. REST adapter.**
 - [ ] **8. Batch loading.** Load pending references of a store in one query, to avoid one per object.
 
-Steps 5 to 7 do not depend on each other. SQL tests the design hardest (generated identifiers, foreign keys, flat
-rows), so its needs are part of the design above rather than an afterthought.
+Steps 5 to 7 do not depend on each other. SQL tests the design hardest (foreign keys, flat rows), so its needs are part of the design above rather than an afterthought.
 
 ## Out of scope for now
 

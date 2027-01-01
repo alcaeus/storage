@@ -22,6 +22,7 @@ class FieldMetadata implements Metadata
         public readonly ReflectionProperty $property,
         public readonly string $fieldName,
         public readonly Type $type = new BuiltinType(TypeIdentifier::MIXED),
+        public readonly bool $isIdentifier = false,
     ) {
     }
 

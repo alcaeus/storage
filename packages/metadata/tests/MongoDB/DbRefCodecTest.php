@@ -10,6 +10,7 @@ use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\MongoDB\DbRefCodec;
 use Alcaeus\Metadata\MongoDB\DbReferenceType;
 use Alcaeus\Metadata\MongoDB\MongoDBFormat;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Tests\Metadata\Fixtures\Author;
 use MongoDB\BSON\Document;
@@ -30,7 +31,7 @@ class DbRefCodecTest extends TestCase
         $registry = new MetadataRegistry();
         $registry->addStore(new StoreMetadata('authors', Author::class, new MongoDBFormat()));
 
-        $this->type = (new MongoDBFormat())->codecFor(new DbReferenceType(Author::class, 'authors'), $registry);
+        $this->type = (new MongoDBFormat())->codecFor(new DbReferenceType(Author::class, 'authors'), $registry, new UnresolvableReferenceResolver());
         self::assertInstanceOf(DbRefCodec::class, $this->type);
     }
 
@@ -43,6 +44,14 @@ class DbRefCodecTest extends TestCase
         self::assertInstanceOf(Author::class, $author);
         self::assertSame(5, $author->id);
         self::assertEquals($dbRef, $this->type->encode($author));
+    }
+
+    public function testEmptyReferenceStaysEmpty(): void
+    {
+        $identifierCodec = $this->createStub(Codec::class);
+        $identifierCodec->method('encode')->willReturn(null);
+
+        self::assertNull((new DbRefCodec('authors', $identifierCodec))->encode(new Author()));
     }
 
     public function testAdditionalFieldsAreIgnored(): void

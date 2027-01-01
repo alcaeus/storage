@@ -22,6 +22,7 @@ use Alcaeus\Metadata\Codec\UnionCodec;
 use Alcaeus\Metadata\Exception\Format\UnsupportedType;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\ObjectMetadata;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\Type\ReferenceType;
 use BackedEnum;
 use DateTimeImmutable;
@@ -57,17 +58,17 @@ abstract class BaseFormat implements Format
     }
 
     /** @param Type<mixed> $type */
-    public function codecFor(Type $type, MetadataRegistry $registry): Codec
+    public function codecFor(Type $type, MetadataRegistry $registry, ReferenceResolver $resolver): Codec
     {
         return match (true) {
             // NullableType extends UnionType, and ReferenceType extends ObjectType, so they have to be matched first
-            $type instanceof Type\NullableType => new NullableCodec($this->codecFor($type->getWrappedType(), $registry)),
-            $type instanceof Type\UnionType => $this->unionCodec($type, $registry),
+            $type instanceof Type\NullableType => new NullableCodec($this->codecFor($type->getWrappedType(), $registry, $resolver)),
+            $type instanceof Type\UnionType => $this->unionCodec($type, $registry, $resolver),
             $type instanceof Type\IntersectionType => throw UnsupportedType::intersection($type),
-            $type instanceof ReferenceType => $this->referenceCodec($type, $registry),
-            $type instanceof Type\ObjectType => $this->objectTypeCodec($type, $registry),
-            $type instanceof Type\BuiltinType => $this->builtinCodec($type, $registry),
-            $type instanceof Type\CollectionType => $this->collectionCodec($type, $registry),
+            $type instanceof ReferenceType => $this->referenceCodec($type, $registry, $resolver),
+            $type instanceof Type\ObjectType => $this->objectTypeCodec($type, $registry, $resolver),
+            $type instanceof Type\BuiltinType => $this->builtinCodec($type, $registry, $resolver),
+            $type instanceof Type\CollectionType => $this->collectionCodec($type, $registry, $resolver),
             default => new MixedCodec(),
         };
     }
@@ -106,7 +107,11 @@ abstract class BaseFormat implements Format
     }
 
     /** @param ObjectMetadata<object> $metadata */
-    abstract protected function mappedObjectCodec(ObjectMetadata $metadata, MetadataRegistry $registry): Codec;
+    abstract protected function mappedObjectCodec(
+        ObjectMetadata $metadata,
+        MetadataRegistry $registry,
+        ReferenceResolver $resolver,
+    ): Codec;
 
     /** @param class-string<Uuid> $className */
     protected function uuidCodec(string $className): Codec
@@ -120,13 +125,13 @@ abstract class BaseFormat implements Format
         return new PlainObjectCodec($className);
     }
 
-    protected function referenceCodec(ReferenceType $type, MetadataRegistry $registry): Codec
+    protected function referenceCodec(ReferenceType $type, MetadataRegistry $registry, ReferenceResolver $resolver): Codec
     {
-        return new ReferenceCodec($type, $this, $registry);
+        return new ReferenceCodec($type, $this, $registry, $resolver);
     }
 
     /** @param Type\BuiltinType<TypeIdentifier> $type */
-    private function builtinCodec(Type\BuiltinType $type, MetadataRegistry $registry): Codec
+    private function builtinCodec(Type\BuiltinType $type, MetadataRegistry $registry, ReferenceResolver $resolver): Codec
     {
         return match ($type->getTypeIdentifier()) {
             TypeIdentifier::ARRAY => $this->mapCodec(new MixedCodec()),
@@ -141,15 +146,15 @@ abstract class BaseFormat implements Format
     }
 
     /** @param Type\CollectionType<*> $type */
-    private function collectionCodec(Type\CollectionType $type, MetadataRegistry $registry): Codec
+    private function collectionCodec(Type\CollectionType $type, MetadataRegistry $registry, ReferenceResolver $resolver): Codec
     {
-        $itemCodec = $this->codecFor($type->getCollectionValueType(), $registry);
+        $itemCodec = $this->codecFor($type->getCollectionValueType(), $registry, $resolver);
 
         return $type->isList() ? $this->listCodec($itemCodec) : $this->mapCodec($itemCodec);
     }
 
     /** @param Type\ObjectType<object> $type */
-    private function objectTypeCodec(Type\ObjectType $type, MetadataRegistry $registry): Codec
+    private function objectTypeCodec(Type\ObjectType $type, MetadataRegistry $registry, ReferenceResolver $resolver): Codec
     {
         $className = $type->getClassName();
 
@@ -187,7 +192,7 @@ abstract class BaseFormat implements Format
 
         $metadata = $registry->tryGetMetadata($className);
         if ($metadata !== null) {
-            return $this->mappedObjectCodec($metadata, $registry);
+            return $this->mappedObjectCodec($metadata, $registry, $resolver);
         }
 
         // Only public properties are stored, so any other state would be lost
@@ -222,10 +227,10 @@ abstract class BaseFormat implements Format
     }
 
     /** @param Type\UnionType<Type<mixed>> $type */
-    private function unionCodec(Type\UnionType $type, MetadataRegistry $registry): Codec
+    private function unionCodec(Type\UnionType $type, MetadataRegistry $registry, ReferenceResolver $resolver): Codec
     {
         $codecs = array_map(
-            fn (Type $innerType) => $this->codecFor($innerType, $registry),
+            fn (Type $innerType) => $this->codecFor($innerType, $registry, $resolver),
             $type->getTypes(),
         );
 

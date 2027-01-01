@@ -236,6 +236,18 @@ $format = new MongoDBFormat();
 $format->register(Money::class, new MoneyCodec());
 ```
 
+## Single Fields
+
+Besides converting whole records, the codec of a store works with their parts, which a storage layer needs:
+
+| Method                          | Returns                                                                |
+|---------------------------------|------------------------------------------------------------------------|
+| `decodeIdentifier($record)`     | The identifier of a record, without creating an object                 |
+| `encodeFields($object)`         | The encoded fields, leaving out properties that are not initialized    |
+| `createRecord($fields)`         | A record holding the fields                                            |
+| `storedFieldName($property)`    | The name of the field in the record that holds a property              |
+| `fieldCodec($property)`         | The codec for the value of a property                                  |
+
 ## References
 
 A `#[Field]` property holding a mapped class embeds the object. To store a link to an object in a store instead, use
@@ -277,14 +289,16 @@ objects are not saved automatically.
 
 ### Resolving References
 
-The library only maps references: loading the referenced objects is up to a `ReferenceResolver`, which is passed to the
-metadata registry:
+The library only maps references: loading the referenced objects is up to a `ReferenceResolver`, which is passed when
+getting a codec:
 
 ```php
-$registry = new MetadataRegistry(referenceResolver: new MyReferenceResolver());
+$codec = $registry->getCodec('posts', new MyReferenceResolver());
 ```
 
-The resolver receives the identifier as the value of the `#[Id]` property, not as it is stored.
+The resolver receives the identifier as the value of the `#[Id]` property, not as it is stored. It also provides the
+identifier to store for a referenced object. Returning `null` leaves the reference empty. The `ReadsIdentifiers` trait
+reads it from the `#[Id]` property and throws `MissingIdentifier` if that is not set.
 
 A resolver has to:
 

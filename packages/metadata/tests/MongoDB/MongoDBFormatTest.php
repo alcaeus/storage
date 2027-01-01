@@ -23,6 +23,7 @@ use Alcaeus\Metadata\MongoDB\MongoDBFormat;
 use Alcaeus\Metadata\MongoDB\ObjectCodec;
 use Alcaeus\Metadata\MongoDB\ObjectIdCodec;
 use Alcaeus\Metadata\MongoDB\PlainObjectCodec;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\TestDocument;
 use Alcaeus\Tests\Metadata\Type\Fixtures\Suit;
 use Alcaeus\Tests\Metadata\Type\Fixtures\TestClass;
@@ -48,7 +49,7 @@ class MongoDBFormatTest extends TestCase
     {
         self::assertEquals(
             $expectedType,
-            (new MongoDBFormat())->codecFor($type, new MetadataRegistry()),
+            (new MongoDBFormat())->codecFor($type, new MetadataRegistry(), new UnresolvableReferenceResolver()),
         );
     }
 
@@ -147,7 +148,7 @@ class MongoDBFormatTest extends TestCase
     {
         $registry = new MetadataRegistry();
 
-        self::assertInstanceOf(ObjectCodec::class, (new MongoDBFormat())->codecFor(TypeInfo::object(TestDocument::class), $registry));
+        self::assertInstanceOf(ObjectCodec::class, (new MongoDBFormat())->codecFor(TypeInfo::object(TestDocument::class), $registry, new UnresolvableReferenceResolver()));
     }
 
     public function testRegisteredCodecWins(): void
@@ -156,19 +157,19 @@ class MongoDBFormatTest extends TestCase
         $format = new MongoDBFormat();
         $format->register(TestClass::class, $codec);
 
-        self::assertSame($codec, $format->codecFor(TypeInfo::object(TestClass::class), new MetadataRegistry()));
+        self::assertSame($codec, $format->codecFor(TypeInfo::object(TestClass::class), new MetadataRegistry(), new UnresolvableReferenceResolver()));
     }
 
     public function testUnsupportedBuiltinTypesAreRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        (new MongoDBFormat())->codecFor(TypeInfo::callable(), new MetadataRegistry());
+        (new MongoDBFormat())->codecFor(TypeInfo::callable(), new MetadataRegistry(), new UnresolvableReferenceResolver());
     }
 
     public function testUnitEnumsAreNotSupported(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        (new MongoDBFormat())->codecFor(TypeInfo::enum(UnitSuit::class), new MetadataRegistry());
+        (new MongoDBFormat())->codecFor(TypeInfo::enum(UnitSuit::class), new MetadataRegistry(), new UnresolvableReferenceResolver());
     }
 
     public function testIntersectionTypesAreNotSupported(): void
@@ -180,6 +181,7 @@ class MongoDBFormatTest extends TestCase
                 TypeInfo::object(Stringable::class),
             ),
             new MetadataRegistry(),
+            new UnresolvableReferenceResolver(),
         );
     }
 
@@ -188,6 +190,6 @@ class MongoDBFormatTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Class "MissingClass" does not exist.');
 
-        (new MongoDBFormat())->codecFor(TypeInfo::object('MissingClass'), new MetadataRegistry());
+        (new MongoDBFormat())->codecFor(TypeInfo::object('MissingClass'), new MetadataRegistry(), new UnresolvableReferenceResolver());
     }
 }

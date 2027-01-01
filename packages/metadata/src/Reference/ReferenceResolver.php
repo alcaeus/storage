@@ -26,4 +26,18 @@ interface ReferenceResolver
      * @template T of object
      */
     public function getReference(StoreMetadata $store, mixed $identifier, MetadataRegistry $registry): object;
+
+    /**
+     * Returns the identifier to store for a referenced object. This is called while the referencing object is encoded,
+     * so implementations can keep track of the references of an object, including those of embedded objects
+     *
+     * @param StoreMetadata<T> $store
+     * @param T                $object
+     * @param MetadataRegistry $registry The registry the referencing object was mapped with
+     *
+     * @return mixed The identifier as the PHP value of the identifier property, or null to leave the reference empty
+     *
+     * @template T of object
+     */
+    public function getIdentifier(StoreMetadata $store, object $object, MetadataRegistry $registry): mixed;
 }

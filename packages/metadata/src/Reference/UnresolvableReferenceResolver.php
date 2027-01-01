@@ -12,6 +12,8 @@ use Alcaeus\Metadata\StoreMetadata;
 /** Returns objects that only know their identifier, for use without a means to load them */
 final readonly class UnresolvableReferenceResolver implements ReferenceResolver
 {
+    use ReadsIdentifiers;
+
     /**
      * @param StoreMetadata<T> $store
      *

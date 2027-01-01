@@ -57,10 +57,10 @@ class ReferenceResolverTest extends TestCase
 
     private function decodeAuthor(IdentityMapReferenceResolver $resolver): Author
     {
-        $registry = new MetadataRegistry(referenceResolver: $resolver);
+        $registry = new MetadataRegistry();
         $registry->addStore(new StoreMetadata('authors', Author::class, new JsonFormat()));
 
-        $author = $registry->getCodec('authors')->decode(self::DOCUMENTS[1]);
+        $author = $registry->getCodec('authors', $resolver)->decode(self::DOCUMENTS[1]);
         assert($author instanceof Author);
 
         return $author;

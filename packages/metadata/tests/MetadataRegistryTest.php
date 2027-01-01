@@ -11,6 +11,7 @@ use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Metadata\Json\ObjectCodec;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\ObjectMetadata;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use Alcaeus\Tests\Metadata\Fixtures\CycleA;
 use Alcaeus\Tests\Metadata\Fixtures\CycleB;
 use Alcaeus\Tests\Metadata\Fixtures\ScalarReference;
@@ -57,7 +58,7 @@ class MetadataRegistryTest extends TestCase
         $type = $metadata->fields['parent']->type;
         self::assertEquals(Type::nullable(Type::object(SelfReferencing::class)), $type);
 
-        $object = (new ObjectCodec($metadata, new JsonFormat(), $registry))->decode([
+        $object = (new ObjectCodec($metadata, new JsonFormat(), $registry, new UnresolvableReferenceResolver()))->decode([
             'id' => 1,
             'parent' => ['id' => 2],
         ]);

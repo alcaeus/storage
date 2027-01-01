@@ -8,6 +8,7 @@ use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\MongoDB\BinaryUuidCodec;
 use Alcaeus\Metadata\MongoDB\MongoDBFormat;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use MongoDB\BSON\Binary;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,7 +60,7 @@ class BinaryUuidCodecTest extends TestCase
     {
         self::assertEquals(
             new BinaryUuidCodec(),
-            (new MongoDBFormat())->codecFor(Type::object(Uuid::class), new MetadataRegistry()),
+            (new MongoDBFormat())->codecFor(Type::object(Uuid::class), new MetadataRegistry(), new UnresolvableReferenceResolver()),
         );
     }
 

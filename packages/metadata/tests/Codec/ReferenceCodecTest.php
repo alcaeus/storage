@@ -69,6 +69,26 @@ class ReferenceCodecTest extends TestCase
         $this->codec->decode('five');
     }
 
+    public function testTheResolverProvidesTheIdentifier(): void
+    {
+        $author = new Author();
+        $resolver = $this->createMock(ReferenceResolver::class);
+        $resolver->expects(self::once())
+            ->method('getIdentifier')
+            ->with(self::anything(), self::identicalTo($author))
+            ->willReturn(7);
+
+        self::assertSame(7, $this->createCodec(Author::class, $resolver)->encode($author));
+    }
+
+    public function testTheResolverCanLeaveTheReferenceEmpty(): void
+    {
+        $resolver = $this->createStub(ReferenceResolver::class);
+        $resolver->method('getIdentifier')->willReturn(null);
+
+        self::assertNull($this->createCodec(Author::class, $resolver)->encode(new Author()));
+    }
+
     public function testOnlyObjectsOfTheTargetClassCanBeEncoded(): void
     {
         self::assertFalse($this->codec->canEncode(new stdClass()));
@@ -101,15 +121,21 @@ class ReferenceCodecTest extends TestCase
         $registry->addStore(new StoreMetadata('authors', NullableIdentifier::class, new JsonFormat()));
 
         $this->expectException(StoreClassMismatch::class);
-        (new ReferenceCodec(new ReferenceType(Author::class, 'authors'), new JsonFormat(), $registry))->decode(5);
+        $type = new ReferenceType(Author::class, 'authors');
+        (new ReferenceCodec($type, new JsonFormat(), $registry, new UnresolvableReferenceResolver()))->decode(5);
     }
 
     /** @param class-string $className */
     private function createCodec(string $className, ?ReferenceResolver $resolver = null): ReferenceCodec
     {
-        $registry = new MetadataRegistry(referenceResolver: $resolver ?? new UnresolvableReferenceResolver());
+        $registry = new MetadataRegistry();
         $registry->addStore(new StoreMetadata('authors', $className, new JsonFormat()));
 
-        return new ReferenceCodec(new ReferenceType($className, 'authors'), new JsonFormat(), $registry);
+        return new ReferenceCodec(
+            new ReferenceType($className, 'authors'),
+            new JsonFormat(),
+            $registry,
+            $resolver ?? new UnresolvableReferenceResolver(),
+        );
     }
 }

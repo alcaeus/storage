@@ -26,10 +26,8 @@ final class MetadataRegistry
     /** @var array<string, StoreMetadata<object>> */
     private array $stores = [];
 
-    public function __construct(
-        private readonly Loader $loader = new AttributeLoader(),
-        public readonly ReferenceResolver $referenceResolver = new UnresolvableReferenceResolver(),
-    ) {
+    public function __construct(private readonly Loader $loader = new AttributeLoader())
+    {
         $this->graph = new Graph();
     }
 
@@ -49,11 +47,18 @@ final class MetadataRegistry
         return $this->stores[$name] ?? throw new UnknownStore($name);
     }
 
-    /** Returns the codec for the objects of a store */
-    public function getCodec(string $storeName): HydratingCodec
-    {
+    /**
+     * Returns the codec for the objects of a store
+     *
+     * @param ReferenceResolver $resolver Provides the objects and identifiers for references. By default, referenced
+     *                                    objects only know their identifier
+     */
+    public function getCodec(
+        string $storeName,
+        ReferenceResolver $resolver = new UnresolvableReferenceResolver(),
+    ): HydratingCodec {
         $store = $this->getStore($storeName);
-        $codec = $store->format->codecFor(Type::object($store->className), $this);
+        $codec = $store->format->codecFor(Type::object($store->className), $this, $resolver);
 
         // A format may have a codec of its own registered for the class
         return $codec instanceof HydratingCodec ? $codec : throw new UnmappedClass($store->className);

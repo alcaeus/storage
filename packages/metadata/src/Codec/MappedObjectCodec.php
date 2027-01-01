@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Alcaeus\Metadata\Codec;
 
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
+use Alcaeus\Metadata\Exception\Mapping\UnknownProperty;
+use Alcaeus\Metadata\Exception\Reference\NotReferenceable;
 use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Metadata\Format\Format;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\ObjectMetadata;
+use Alcaeus\Metadata\Reference\ReferenceResolver;
 
 /**
  * Converts between mapped objects and records. The format decides what a record is
@@ -25,6 +28,7 @@ abstract class MappedObjectCodec implements HydratingCodec
         private readonly ObjectMetadata $metadata,
         private readonly Format $format,
         private readonly MetadataRegistry $registry,
+        private readonly ReferenceResolver $resolver,
     ) {
     }
 
@@ -32,11 +36,11 @@ abstract class MappedObjectCodec implements HydratingCodec
 
     abstract protected function getField(mixed $record, string $name): mixed;
 
-    /** @param array<string, mixed> $fields */
-    abstract protected function createRecord(array $fields): mixed;
-
-    /** The name of the field in the record, which a format may change */
-    protected function fieldName(FieldMetadata $field, bool $isIdentifier): string
+    /**
+     * The name under which a record holds a field. This is the mapped name, unless a format has its own name for a
+     * field, as MongoDB does for the identifier
+     */
+    protected function fieldName(FieldMetadata $field): string
     {
         return $field->fieldName;
     }
@@ -60,10 +64,7 @@ abstract class MappedObjectCodec implements HydratingCodec
             },
         );
 
-        $identifier = $this->metadata->identifier;
-        if ($identifier !== null) {
-            $this->decodeField($identifier, $object, $this->getField($value, $this->fieldName($identifier, true)));
-        }
+        $this->metadata->identifier?->setValue($object, $this->decodeIdentifier($value));
 
         return $object;
     }
@@ -76,11 +77,53 @@ abstract class MappedObjectCodec implements HydratingCodec
 
         $fields = [];
         foreach ($this->metadata->fields as $field) {
-            $name = $this->fieldName($field, $field === $this->metadata->identifier);
-            $fields[$name] = $this->fieldCodec($field)->encode($field->getValue($value));
+            $fields[$this->fieldName($field)] = $this->codecForField($field)->encode($field->getValue($value));
         }
 
         return $this->createRecord($fields);
+    }
+
+    public function decodeIdentifier(mixed $record): mixed
+    {
+        if (! $this->canDecode($record)) {
+            throw UnsupportedValue::invalidDecodableValue($record);
+        }
+
+        $identifier = $this->metadata->identifier ?? throw new NotReferenceable($this->metadata->className);
+
+        return $this->codecForField($identifier)->decode($this->getField($record, $this->fieldName($identifier)));
+    }
+
+    /** @return array<string, mixed> */
+    public function encodeFields(object $object): array
+    {
+        if (! $this->canEncode($object)) {
+            throw UnsupportedValue::invalidEncodableValue($object);
+        }
+
+        // An uninitialized lazy object has no values yet
+        $instance = $this->metadata->class->initializeLazyObject($object);
+
+        $fields = [];
+        foreach ($this->metadata->fields as $field) {
+            if (! $field->property->isInitialized($instance)) {
+                continue;
+            }
+
+            $fields[$this->fieldName($field)] = $this->codecForField($field)->encode($field->getValue($instance));
+        }
+
+        return $fields;
+    }
+
+    public function storedFieldName(string $propertyName): string
+    {
+        return $this->fieldName($this->field($propertyName));
+    }
+
+    public function fieldCodec(string $propertyName): Codec
+    {
+        return $this->codecForField($this->field($propertyName));
     }
 
     public function hydrate(object $object, mixed $data): void
@@ -90,7 +133,7 @@ abstract class MappedObjectCodec implements HydratingCodec
                 continue;
             }
 
-            $name = $this->fieldName($field, false);
+            $name = $this->fieldName($field);
             if (! $this->hasField($data, $name)) {
                 continue;
             }
@@ -101,12 +144,19 @@ abstract class MappedObjectCodec implements HydratingCodec
 
     private function decodeField(FieldMetadata $field, object $object, mixed $value): void
     {
-        $field->setValue($object, $this->fieldCodec($field)->decode($value));
+        $field->setValue($object, $this->codecForField($field)->decode($value));
+    }
+
+    private function field(string $propertyName): FieldMetadata
+    {
+        return $this->metadata->fields[$propertyName]
+            ?? throw new UnknownProperty($this->metadata->className, $propertyName);
     }
 
     /** Built on first use, so that classes can embed themselves or each other */
-    private function fieldCodec(FieldMetadata $field): Codec
+    private function codecForField(FieldMetadata $field): Codec
     {
-        return $this->fieldCodecs[$field->propertyName] ??= $this->format->codecFor($field->type, $this->registry);
+        return $this->fieldCodecs[$field->propertyName]
+            ??= $this->format->codecFor($field->type, $this->registry, $this->resolver);
     }
 }

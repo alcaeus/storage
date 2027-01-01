@@ -10,6 +10,7 @@ use Alcaeus\Metadata\Codec\UnionCodec;
 use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Metadata\MetadataRegistry;
+use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use DateTimeImmutable;
 use Generator;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -106,7 +107,7 @@ class UnionCodecTest extends TestCase
     #[DataProvider('provideScalarUnionValues')]
     public function testGuessedScalarUnionKeepsTheTypeOfTheValue(TypeInfo $typeInfo, mixed $value): void
     {
-        $type = (new JsonFormat())->codecFor($typeInfo, new MetadataRegistry());
+        $type = (new JsonFormat())->codecFor($typeInfo, new MetadataRegistry(), new UnresolvableReferenceResolver());
 
         self::assertSame($value, $type->encode($value));
         self::assertSame($value, $type->decode($value));
@@ -134,7 +135,7 @@ class UnionCodecTest extends TestCase
     #[DataProvider('provideConvertedUnionValues')]
     public function testDecodeConvertsValuesWithoutAnExactMatch(mixed $expected, TypeInfo $typeInfo, mixed $value): void
     {
-        $type = (new JsonFormat())->codecFor($typeInfo, new MetadataRegistry());
+        $type = (new JsonFormat())->codecFor($typeInfo, new MetadataRegistry(), new UnresolvableReferenceResolver());
 
         self::assertSame($expected, $type->decode($value));
     }

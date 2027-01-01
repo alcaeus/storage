@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Alcaeus\Metadata\Attribute;
 
+use Alcaeus\Metadata\FieldMetadata;
 use Attribute;
+use ReflectionProperty;
 use Symfony\Component\TypeInfo\Type;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
@@ -17,5 +19,12 @@ final class Id extends Field
             fieldName: $fieldName,
             type: $type,
         );
+    }
+
+    public function createMetadata(ReflectionProperty $reflectionProperty): FieldMetadata
+    {
+        $field = parent::createMetadata($reflectionProperty);
+
+        return new FieldMetadata($field->property, $field->fieldName, $field->type, isIdentifier: true);
     }
 }
