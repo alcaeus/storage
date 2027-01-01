@@ -104,6 +104,7 @@ jobs:
       matrix:
         package:
           - metadata
+          - storage
 
     steps:
     - name: Checkout code

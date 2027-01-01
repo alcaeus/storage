@@ -25,7 +25,8 @@
     "symfony/uid": "^7.3 || ^8.0"
   },
   "replace": {
-    "alcaeus/metadata": "self.version"
+    "alcaeus/metadata": "self.version",
+    "alcaeus/storage": "self.version"
   },
   "conflict": {
     "ext-mongodb": "<2.1",
@@ -34,12 +35,14 @@
   },
   "autoload": {
     "psr-4": {
-      "Alcaeus\\Metadata\\": "packages/metadata/src/"
+      "Alcaeus\\Metadata\\": "packages/metadata/src/",
+      "Alcaeus\\Storage\\": "packages/storage/src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "Alcaeus\\Tests\\Metadata\\": "packages/metadata/tests/"
+      "Alcaeus\\Tests\\Metadata\\": "packages/metadata/tests/",
+      "Alcaeus\\Tests\\Storage\\": "packages/storage/tests/"
     }
   },
   "config": {
