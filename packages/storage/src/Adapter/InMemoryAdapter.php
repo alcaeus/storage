@@ -8,6 +8,7 @@ use Alcaeus\Metadata\Format\Format;
 use Alcaeus\Metadata\Json\JsonFormat;
 use stdClass;
 
+use function array_map;
 use function serialize;
 use function unserialize;
 
@@ -20,9 +21,10 @@ final class InMemoryAdapter implements Reader
     /** @param list<array<string, mixed>|stdClass> $records */
     public function __construct(array $records = [], private readonly Format $format = new JsonFormat())
     {
-        foreach ($records as $record) {
-            $this->records[] = $this->copy((object) $record);
-        }
+        $this->records = array_map(
+            fn (array|stdClass $record): stdClass => $this->copy((object) $record),
+            $records,
+        );
     }
 
     public function format(): Format

@@ -61,7 +61,7 @@ final class ObjectManager implements ReferenceResolver
         if ($object !== null) {
             try {
                 // A reference may not have been loaded yet, and there may be nothing to load
-                return new ReflectionClass($object)->initializeLazyObject($object);
+                return $this->reflectionClass($storeName)->initializeLazyObject($object);
             } catch (ObjectNotFound) {
                 return null;
             }
@@ -84,7 +84,7 @@ final class ObjectManager implements ReferenceResolver
         $isNew = $object === null;
         $object ??= $this->createReference($storeName, $identifier, $key);
 
-        $class = new ReflectionClass($object);
+        $class = $this->reflectionClass($storeName);
         if (! $class->isUninitializedLazyObject($object)) {
             return $object;
         }
@@ -147,6 +147,17 @@ final class ObjectManager implements ReferenceResolver
     }
 
     /** Creates an object that is only loaded once something other than its identifier is accessed */
+
+    /**
+     * The reflection that the metadata of a store's class holds
+     *
+     * @return ReflectionClass<object>
+     */
+    private function reflectionClass(string $storeName): ReflectionClass
+    {
+        return $this->storage->registry->getMetadata($this->storage->registry->getStore($storeName)->className)->class;
+    }
+
     private function createReference(string $storeName, mixed $identifier, string $key): object
     {
         $metadata = $this->storage->registry->getMetadata($this->storage->registry->getStore($storeName)->className);
