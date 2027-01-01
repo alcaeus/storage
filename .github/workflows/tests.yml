@@ -98,6 +98,47 @@ jobs:
     - name: Run the core test suite
       run: vendor/bin/phpunit --testsuite core
 
+  # The tests of the SQL adapter run on SQLite in the jobs above
+  tests-sql:
+    name: tests-sql (${{ matrix.database }})
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: postgres
+            url: postgresql://postgres:secret@127.0.0.1:5432/storage
+          - database: mysql
+            url: mysql://root:secret@127.0.0.1:3306/storage
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    # Only one of the two is used, but services cannot depend on the matrix
+    - name: Start ${{ matrix.database }}
+      run: |
+        if [ "${{ matrix.database }}" = postgres ]; then
+          docker run --detach --name database --publish 5432:5432 --env POSTGRES_PASSWORD=secret --env POSTGRES_DB=storage postgres:18
+          ready='pg_isready --host 127.0.0.1 --username postgres'
+        else
+          docker run --detach --name database --publish 3306:3306 --env MYSQL_ROOT_PASSWORD=secret --env MYSQL_DATABASE=storage mysql:8.4
+          ready='mysqladmin ping --host 127.0.0.1 --password=secret'
+        fi
+        until docker exec database $ready; do sleep 2; done
+
+    - name: Setup PHP and Dependencies
+      uses: ./.github/actions/setup
+
+    - name: Run the tests of the SQL adapter
+      run: vendor/bin/phpunit packages/storage-dbal/tests
+      env:
+        DATABASE_URL: ${{ matrix.url }}
+
   # Installs each package on its own, so that undeclared dependencies are caught
   package:
     runs-on: ubuntu-latest
@@ -112,6 +153,7 @@ jobs:
           - metadata
           - storage
           - storage-mongodb
+          - storage-dbal
 
     steps:
     - name: Checkout code

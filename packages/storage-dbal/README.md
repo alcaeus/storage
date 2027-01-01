@@ -1,0 +1,49 @@
+# alcaeus/storage-dbal
+
+Part of the [storage monorepo](../../README.md).
+
+The SQL adapter for [`alcaeus/storage`](../storage/README.md), using [Doctrine DBAL](https://github.com/doctrine/dbal)
+without the ORM. Installing the monorepo does not add DBAL:
+
+```bash
+composer require doctrine/dbal
+```
+
+## Usage
+
+```php
+use Alcaeus\Storage\DBAL\DbalStorage;
+use Alcaeus\Storage\Storage;
+use Doctrine\DBAL\DriverManager;
+
+$sql = new DbalStorage(DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => 'app.db']));
+
+$storage = new Storage();
+$storage->addStore('posts', Post::class, $sql->table('posts'));
+$storage->addStore('statistics', PostStatistics::class, $sql->view('post_statistics'));
+```
+
+A table is read and written, a view only read. All tables of a connection share its transactions. The schema is yours to
+create.
+
+- Each field is a column with the name of the field. Names are quoted, so PostgreSQL needs the columns of mixed-case
+  fields to be created quoted as well.
+- The application assigns identifiers. Tables with composite keys cannot be mapped.
+- `findBy()` cannot compare JSON columns. For queries beyond it, use DBAL and pass the rows to
+  `ObjectManager::hydrate()`.
+
+## Columns
+
+`SqlFormat` stores the values like this:
+
+| PHP type                          | Column                                                                     |
+|-----------------------------------|----------------------------------------------------------------------------|
+| `bool`, `int`, `float`, `string`  | The matching type                                                          |
+| Backed enum                       | Backing value                                                              |
+| `DateTimeInterface`               | The format of the platform, in UTC. The offset is lost, and on most platforms the microseconds |
+| `Uuid`, `ObjectId`                | String                                                                     |
+| Embedded objects, lists, maps     | JSON, as `JsonFormat` stores them                                          |
+| `#[Reference]`                    | The identifier, such as in a foreign key column                            |
+| List of references                | JSON. Join tables are not supported                                        |
+
+Register codecs of your own with `$sql->format()->register()`.
