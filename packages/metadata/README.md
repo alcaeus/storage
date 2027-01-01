@@ -248,8 +248,6 @@ Besides converting whole records, the codec of a store works with their parts, w
 | `storedFieldName($property)`    | The name of the field in the record that holds a property              |
 | `fieldCodec($property)`         | The codec for the value of a property                                  |
 
-An identifier that the storage generates, such as an auto-increment column, is marked with `#[Id(generated: true)]`.
-
 ## References
 
 A `#[Field]` property holding a mapped class embeds the object. To store a link to an object in a store instead, use

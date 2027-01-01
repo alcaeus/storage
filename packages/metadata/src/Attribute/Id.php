@@ -12,15 +12,9 @@ use Symfony\Component\TypeInfo\Type;
 #[Attribute(Attribute::TARGET_PROPERTY)]
 final class Id extends Field
 {
-    /**
-     * @param Type<mixed>|string|null $type
-     * @param bool                    $generated Whether the storage generates the identifier when the object is saved
-     */
-    public function __construct(
-        Type|string|null $type = null,
-        ?string $fieldName = null,
-        public readonly bool $generated = false,
-    ) {
+    /** @param Type<mixed>|string|null $type */
+    public function __construct(Type|string|null $type = null, ?string $fieldName = null)
+    {
         parent::__construct(
             fieldName: $fieldName,
             type: $type,
@@ -31,6 +25,6 @@ final class Id extends Field
     {
         $field = parent::createMetadata($reflectionProperty);
 
-        return new FieldMetadata($field->property, $field->fieldName, $field->type, $this->generated);
+        return new FieldMetadata($field->property, $field->fieldName, $field->type, isIdentifier: true);
     }
 }

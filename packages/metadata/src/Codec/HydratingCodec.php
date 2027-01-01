@@ -24,8 +24,8 @@ interface HydratingCodec extends Codec
     public function decodeIdentifier(mixed $record): mixed;
 
     /**
-     * Encodes the fields of an object. Unlike encode(), this leaves out properties that are not initialized, such as a
-     * generated identifier of a new object
+     * Encodes the fields of an object. Unlike encode(), this leaves out properties that are not initialized, such as one
+     * that the stored record did not have
      *
      * @return array<string, mixed> The encoded values, indexed by their name in the record
      */

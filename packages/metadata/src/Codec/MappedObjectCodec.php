@@ -12,7 +12,6 @@ use Alcaeus\Metadata\Format\Format;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\ObjectMetadata;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
-use ReflectionClass;
 
 /**
  * Converts between mapped objects and records. The format decides what a record is
@@ -37,8 +36,11 @@ abstract class MappedObjectCodec implements HydratingCodec
 
     abstract protected function getField(mixed $record, string $name): mixed;
 
-    /** The name of the field in the record, which a format may change */
-    protected function fieldName(FieldMetadata $field, bool $isIdentifier): string
+    /**
+     * The name under which a record holds a field. This is the mapped name, unless a format has its own name for a
+     * field, as MongoDB does for the identifier
+     */
+    protected function fieldName(FieldMetadata $field): string
     {
         return $field->fieldName;
     }
@@ -75,7 +77,7 @@ abstract class MappedObjectCodec implements HydratingCodec
 
         $fields = [];
         foreach ($this->metadata->fields as $field) {
-            $fields[$this->recordName($field)] = $this->codecForField($field)->encode($field->getValue($value));
+            $fields[$this->fieldName($field)] = $this->codecForField($field)->encode($field->getValue($value));
         }
 
         return $this->createRecord($fields);
@@ -89,7 +91,7 @@ abstract class MappedObjectCodec implements HydratingCodec
 
         $identifier = $this->metadata->identifier ?? throw new NotReferenceable($this->metadata->className);
 
-        return $this->codecForField($identifier)->decode($this->getField($record, $this->recordName($identifier)));
+        return $this->codecForField($identifier)->decode($this->getField($record, $this->fieldName($identifier)));
     }
 
     /** @return array<string, mixed> */
@@ -100,7 +102,7 @@ abstract class MappedObjectCodec implements HydratingCodec
         }
 
         // An uninitialized lazy object has no values yet
-        $instance = new ReflectionClass($object)->initializeLazyObject($object);
+        $instance = $this->metadata->class->initializeLazyObject($object);
 
         $fields = [];
         foreach ($this->metadata->fields as $field) {
@@ -108,7 +110,7 @@ abstract class MappedObjectCodec implements HydratingCodec
                 continue;
             }
 
-            $fields[$this->recordName($field)] = $this->codecForField($field)->encode($field->getValue($instance));
+            $fields[$this->fieldName($field)] = $this->codecForField($field)->encode($field->getValue($instance));
         }
 
         return $fields;
@@ -116,7 +118,7 @@ abstract class MappedObjectCodec implements HydratingCodec
 
     public function storedFieldName(string $propertyName): string
     {
-        return $this->recordName($this->field($propertyName));
+        return $this->fieldName($this->field($propertyName));
     }
 
     public function fieldCodec(string $propertyName): Codec
@@ -131,7 +133,7 @@ abstract class MappedObjectCodec implements HydratingCodec
                 continue;
             }
 
-            $name = $this->recordName($field);
+            $name = $this->fieldName($field);
             if (! $this->hasField($data, $name)) {
                 continue;
             }
@@ -149,11 +151,6 @@ abstract class MappedObjectCodec implements HydratingCodec
     {
         return $this->metadata->fields[$propertyName]
             ?? throw new UnknownProperty($this->metadata->className, $propertyName);
-    }
-
-    private function recordName(FieldMetadata $field): string
-    {
-        return $this->fieldName($field, $field === $this->metadata->identifier);
     }
 
     /** Built on first use, so that classes can embed themselves or each other */

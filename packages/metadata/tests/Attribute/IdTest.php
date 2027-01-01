@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Metadata\Attribute;
 
+use Alcaeus\Metadata\Attribute\Field;
 use Alcaeus\Metadata\Attribute\Id;
 use Alcaeus\Metadata\FieldMetadata;
 use Alcaeus\Tests\Metadata\Attribute\Fixtures\TestDocument;
@@ -25,12 +26,12 @@ class IdTest extends TestCase
         self::assertEquals(Type::string(), $metadata->type);
     }
 
-    public function testGeneratedIdentifier(): void
+    public function testFieldIsMarkedAsIdentifier(): void
     {
         $property = new ReflectionProperty(TestDocument::class, 'field');
 
-        self::assertFalse((new Id())->createMetadata($property)->generated);
-        self::assertTrue((new Id(generated: true))->createMetadata($property)->generated);
+        self::assertTrue((new Id())->createMetadata($property)->isIdentifier);
+        self::assertFalse((new Field())->createMetadata($property)->isIdentifier);
     }
 
     public function testIdFieldWithExplicitType(): void

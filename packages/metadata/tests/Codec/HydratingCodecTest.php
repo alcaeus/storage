@@ -85,6 +85,18 @@ class HydratingCodecTest extends TestCase
         $registry->getCodec('documents')->decodeIdentifier([]);
     }
 
+    public function testDecodingAClassWithoutIdentifierDoesNotDecodeOne(): void
+    {
+        $registry = new MetadataRegistry();
+        $registry->addStore(new StoreMetadata('documents', DocumentWithoutId::class, new JsonFormat()));
+
+        // decodeIdentifier() throws for this class, so it must not be called
+        $document = $registry->getCodec('documents')->decode(['name' => 'Ada']);
+
+        self::assertInstanceOf(DocumentWithoutId::class, $document);
+        self::assertSame('Ada', $document->name);
+    }
+
     public function testRecordsCanBeBuiltFromFields(): void
     {
         self::assertEquals((object) ['name' => 'Ada'], $this->createCodec()->createRecord(['name' => 'Ada']));

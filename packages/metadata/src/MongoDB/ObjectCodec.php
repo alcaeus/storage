@@ -40,9 +40,9 @@ final class ObjectCodec extends MappedObjectCodec implements DocumentCodec
         return $document;
     }
 
-    protected function fieldName(FieldMetadata $field, bool $isIdentifier): string
+    protected function fieldName(FieldMetadata $field): string
     {
-        return $isIdentifier ? '_id' : $field->fieldName;
+        return $field->isIdentifier ? '_id' : $field->fieldName;
     }
 
     protected function hasField(mixed $record, string $name): bool
