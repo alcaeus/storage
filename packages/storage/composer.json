@@ -1,0 +1,34 @@
+{
+  "name": "alcaeus/storage",
+  "description": "Reads and writes mapped objects through storage adapters",
+  "type": "library",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Andreas Braun",
+      "email": "work@alcaeus.org"
+    }
+  ],
+  "require": {
+    "php": "^8.4",
+    "alcaeus/metadata": "*@dev"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^12.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "Alcaeus\\Storage\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Alcaeus\\Tests\\Storage\\": "tests/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "sort-packages": true
+  }
+}

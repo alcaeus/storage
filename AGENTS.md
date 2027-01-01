@@ -38,6 +38,12 @@ Each package is in `packages/<name>`, with its own `composer.json`, `phpunit.xml
 - `src/MetadataRegistry.php`: loads metadata, holds the stores and links classes in a graph
 - `tests`: PHPUnit tests mirroring `src`, with fixtures in `Fixtures` directories
 
+`packages/storage` (`alcaeus/storage`, namespace `Alcaeus\Storage`):
+
+- `src/Storage.php`: ties stores to adapters
+- `src/ObjectManager.php`: identity map, lazy references and reading. The `ReferenceResolver` of the mapping
+- `src/Adapter`: the adapter interfaces and `InMemoryAdapter`. Adapters never see objects or property names
+
 A dependency belongs in the `composer.json` of the package that uses it, and also in the root `composer.json`:
 requirements of a single adapter only as `require-dev` and `suggest` there. A new package also needs an entry in the
 root `replace`, `autoload` and `autoload-dev`, in `phpstan.neon`, and in the `package` job of the tests workflow.
