@@ -5,12 +5,28 @@ Part of the [storage monorepo](../../README.md).
 The adapter for [`alcaeus/storage`](../storage/README.md) for REST services that speak JSON. This is not the
 [JSON:API](https://jsonapi.org) specification.
 
-It is built on PSR-18 and PSR-17, so the application brings the HTTP client, and adds authentication there. Installing
-the monorepo does not add one:
+It is built on PSR-18 and PSR-17, so the application brings the HTTP client, and adds authentication there.
+
+## Installation
+
+The packages are not published on Packagist yet. [Install the monorepo](../../README.md#installation), which does not
+add an HTTP client:
 
 ```bash
 composer require symfony/http-client nyholm/psr7
 ```
+
+## The packages
+
+| Package | What it does |
+|---|---|
+| [`alcaeus/metadata`](../metadata/README.md) | Maps classes: attributes, codecs and formats for BSON and JSON |
+| [`alcaeus/storage`](../storage/README.md) | Reads and writes mapped objects: the object manager, adapter interfaces and an in-memory adapter |
+| [`alcaeus/storage-mongodb`](../storage-mongodb/README.md) | Adapter for MongoDB |
+| [`alcaeus/storage-dbal`](../storage-dbal/README.md) | Adapter for SQL databases, using Doctrine DBAL |
+| **`alcaeus/storage-rest`** (this package) | Adapter for REST services speaking JSON |
+
+The [documentation](../../docs/README.md) shows how to use them together.
 
 ## Usage
 

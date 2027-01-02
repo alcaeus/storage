@@ -3,12 +3,28 @@
 Part of the [storage monorepo](../../README.md).
 
 The MongoDB adapter for [`alcaeus/storage`](../storage/README.md). It needs `ext-mongodb` and
-[`mongodb/mongodb`](https://github.com/mongodb/mongo-php-library), both 2.1 or higher, which installing the monorepo does
-not add:
+[`mongodb/mongodb`](https://github.com/mongodb/mongo-php-library), both 2.1 or higher.
+
+## Installation
+
+The packages are not published on Packagist yet. [Install the monorepo](../../README.md#installation), which does not
+add the MongoDB library:
 
 ```bash
 composer require mongodb/mongodb
 ```
+
+## The packages
+
+| Package | What it does |
+|---|---|
+| [`alcaeus/metadata`](../metadata/README.md) | Maps classes: attributes, codecs and formats for BSON and JSON |
+| [`alcaeus/storage`](../storage/README.md) | Reads and writes mapped objects: the object manager, adapter interfaces and an in-memory adapter |
+| **`alcaeus/storage-mongodb`** (this package) | Adapter for MongoDB |
+| [`alcaeus/storage-dbal`](../storage-dbal/README.md) | Adapter for SQL databases, using Doctrine DBAL |
+| [`alcaeus/storage-rest`](../storage-rest/README.md) | Adapter for REST services speaking JSON |
+
+The [documentation](../../docs/README.md) shows how to use them together.
 
 ## Usage
 
