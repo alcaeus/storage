@@ -103,6 +103,19 @@ class TableAdapterTest extends AdapterContractTestCase
         ))));
     }
 
+    public function testJoinsOnlySelectTheColumnsOfTheStore(): void
+    {
+        $this->createArticles();
+
+        // Both tables have an "id" column
+        self::assertSame(['a1', 'a3'], $this->ids($this->createManager()->findBy('articles', new SelectQuery(
+            static fn (QueryBuilder $builder) => $builder
+                ->innerJoin(SelectQuery::ALIAS, 'authors', 'a', 'a.id = t.author')
+                ->where($builder->expr()->eq('a.name', $builder->createNamedParameter('Ada')))
+                ->orderBy('t.id'),
+        ))));
+    }
+
     public function testQueriesOfOtherAdaptersAreNotSupported(): void
     {
         $this->expectException(UnsupportedQuery::class);

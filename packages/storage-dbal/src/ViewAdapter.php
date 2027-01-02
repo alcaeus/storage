@@ -96,7 +96,10 @@ class ViewAdapter implements Reader
 
     private function select(): QueryBuilder
     {
-        return $this->connection->createQueryBuilder()->select('*')->from($this->table());
+        // Joined tables must not add columns, which could replace those of the location with the same name
+        return $this->connection->createQueryBuilder()
+            ->select(SelectQuery::ALIAS . '.*')
+            ->from($this->table(), SelectQuery::ALIAS);
     }
 
     private function where(QueryBuilder $builder, string $field, mixed $value): void

@@ -39,6 +39,16 @@ create.
   ));
   ```
 
+  The table has the alias `t` (`SelectQuery::ALIAS`), and only its columns are selected, so that it can be joined:
+
+  ```php
+  $posts = $manager->findBy('posts', new SelectQuery(
+      static fn (QueryBuilder $builder) => $builder
+          ->innerJoin(SelectQuery::ALIAS, 'users', 'u', 'u.id = t.author')
+          ->where($builder->expr()->eq('u.name', $builder->createNamedParameter('Ada'))),
+  ));
+  ```
+
   Names and values are those of the columns. Rows that you read with DBAL yourself can be passed to
   `ObjectManager::hydrate()`.
 
