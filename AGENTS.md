@@ -49,6 +49,9 @@ Each package is in `packages/<name>`, with its own `composer.json`, `phpunit.xml
 `packages/storage-mongodb` (`alcaeus/storage-mongodb`, namespace `Alcaeus\Storage\MongoDB`) is the MongoDB adapter.
 Its tests are skipped unless `MONGODB_URI` is set.
 
+`packages/storage-dbal` (`alcaeus/storage-dbal`, namespace `Alcaeus\Storage\DBAL`) is the SQL adapter and `SqlFormat`.
+Its tests run on SQLite, or on the database that `DATABASE_URL` names.
+
 A dependency belongs in the `composer.json` of the package that uses it, and also in the root `composer.json`:
 requirements of a single adapter only as `require-dev` and `suggest` there. A new package also needs an entry in the
 root `replace`, `autoload` and `autoload-dev`, in `phpstan.neon`, and in the `package` job of the tests workflow.

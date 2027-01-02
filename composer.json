@@ -18,7 +18,9 @@
   },
   "require-dev": {
     "ext-mongodb": "^2.1",
+    "ext-pdo_sqlite": "*",
     "doctrine/coding-standard": "^12.0",
+    "doctrine/dbal": "^4.2",
     "mongodb/mongodb": "^2.1",
     "phpstan/phpstan": "^2.1.30",
     "phpunit/phpunit": "^12.4",
@@ -28,9 +30,11 @@
   "replace": {
     "alcaeus/metadata": "self.version",
     "alcaeus/storage": "self.version",
-    "alcaeus/storage-mongodb": "self.version"
+    "alcaeus/storage-mongodb": "self.version",
+    "alcaeus/storage-dbal": "self.version"
   },
   "conflict": {
+    "doctrine/dbal": "<4.2",
     "ext-mongodb": "<2.1",
     "mongodb/mongodb": "<2.1",
     "symfony/uid": "<7.3"
@@ -39,14 +43,16 @@
     "psr-4": {
       "Alcaeus\\Metadata\\": "packages/metadata/src/",
       "Alcaeus\\Storage\\": "packages/storage/src/",
-      "Alcaeus\\Storage\\MongoDB\\": "packages/storage-mongodb/src/"
+      "Alcaeus\\Storage\\MongoDB\\": "packages/storage-mongodb/src/",
+      "Alcaeus\\Storage\\DBAL\\": "packages/storage-dbal/src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
       "Alcaeus\\Tests\\Metadata\\": "packages/metadata/tests/",
       "Alcaeus\\Tests\\Storage\\": "packages/storage/tests/",
-      "Alcaeus\\Tests\\Storage\\MongoDB\\": "packages/storage-mongodb/tests/"
+      "Alcaeus\\Tests\\Storage\\MongoDB\\": "packages/storage-mongodb/tests/",
+      "Alcaeus\\Tests\\Storage\\DBAL\\": "packages/storage-dbal/tests/"
     }
   },
   "config": {
@@ -56,6 +62,7 @@
     "sort-packages": true
   },
   "suggest": {
+    "doctrine/dbal": "To use alcaeus/storage-dbal, version 4.2 or higher",
     "ext-mongodb": "To use MongoDBFormat and alcaeus/storage-mongodb, version 2.1 or higher",
     "mongodb/mongodb": "To use MongoDBFormat and alcaeus/storage-mongodb, version 2.1 or higher",
     "symfony/uid": "To map UUID properties"
