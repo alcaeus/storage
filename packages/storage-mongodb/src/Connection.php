@@ -26,8 +26,8 @@ final class Connection
     /** @param Closure(): void $operations */
     public function transactional(Closure $operations): void
     {
-        // Already in a transaction
-        if ($this->session !== null) {
+        // Operations within a running transaction join it
+        if ($this->session?->isInTransaction() === true) {
             $operations();
 
             return;

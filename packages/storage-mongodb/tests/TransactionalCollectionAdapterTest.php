@@ -6,6 +6,7 @@ namespace Alcaeus\Tests\Storage\MongoDB;
 
 use Alcaeus\Storage\MongoDB\CollectionAdapter;
 use Alcaeus\Storage\MongoDB\Connection;
+use Alcaeus\Storage\MongoDB\FindQuery;
 use Alcaeus\Storage\MongoDB\MongoDBStorage;
 use Alcaeus\Storage\MongoDB\TransactionalCollectionAdapter;
 use Alcaeus\Storage\Test\Model\Author;
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(CollectionAdapter::class)]
 #[CoversClass(TransactionalCollectionAdapter::class)]
 #[CoversClass(Connection::class)]
+#[CoversClass(FindQuery::class)]
 class TransactionalCollectionAdapterTest extends CollectionAdapterTest
 {
     protected function usesTransactions(): bool

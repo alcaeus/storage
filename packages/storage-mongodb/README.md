@@ -27,5 +27,13 @@ $storage->addStore('users', User::class, $mongo->collection('app', 'users'));
 - Transactions need a replica set or a sharded cluster, so they are switched on explicitly. A flush then writes all
   collections of the client in one transaction.
 - Only changed fields are written, with `$set` and `$unset`.
-- For queries beyond `findBy()`, use the collection of the client and pass the documents to `ObjectManager::hydrate()`.
-  Read them with the type map `['root' => 'bson']`.
+- `findBy()` takes a `FindQuery` with a filter document and the options of a find, such as `sort` and `limit`:
+
+  ```php
+  $users = $manager->findBy('users', new FindQuery(['name' => 'Ada'], ['sort' => ['_id' => 1]]));
+  ```
+
+  Names and values are those of the documents. The filter may use operators, so do not build it from input that could
+  add operators of its own.
+- Documents you read with the client yourself can be passed to `ObjectManager::hydrate()`. Read them with the type map
+  `['root' => 'bson']`.

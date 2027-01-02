@@ -8,8 +8,8 @@ use Alcaeus\Metadata\Format\Format;
 use Alcaeus\Storage\Adapter\Reader;
 use Alcaeus\Storage\Adapter\Writer;
 use Alcaeus\Storage\Changes;
-use Alcaeus\Storage\Direction;
 use Alcaeus\Storage\Exception\RecordNotFound;
+use Alcaeus\Storage\Exception\UnsupportedQuery;
 use Alcaeus\Storage\Query;
 use MongoDB\BSON\Document;
 use MongoDB\Collection;
@@ -20,6 +20,7 @@ use function array_map;
 use function assert;
 use function is_array;
 use function is_object;
+use function sprintf;
 
 /** Reads and writes the documents of a collection */
 class CollectionAdapter implements Reader, Writer
@@ -54,24 +55,14 @@ class CollectionAdapter implements Reader, Writer
     /** @return iterable<mixed> */
     public function findBy(Query $query): iterable
     {
-        // MongoDB takes a limit of zero as no limit
-        if ($query->limit === 0) {
-            return [];
+        if (! $query instanceof FindQuery) {
+            throw new UnsupportedQuery(sprintf('"%s" is not a %s.', $query::class, FindQuery::class));
         }
 
-        $options = ['typeMap' => self::TYPE_MAP, 'skip' => $query->offset, ...$this->options()];
-        if ($query->limit !== null) {
-            $options['limit'] = $query->limit;
-        }
-
-        if ($query->order !== []) {
-            $options['sort'] = array_map(
-                static fn (Direction $direction) => $direction === Direction::Ascending ? 1 : -1,
-                $query->order,
-            );
-        }
-
-        return $this->collection->find($this->filter($query->criteria), $options);
+        return $this->collection->find(
+            (object) $query->filter,
+            [...$query->options, 'typeMap' => self::TYPE_MAP, ...$this->options()],
+        );
     }
 
     public function insert(string $identifierField, mixed $record): void

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Storage\MongoDB;
 
+use Alcaeus\Storage\Adapter\InMemoryQuery;
 use Alcaeus\Storage\Adapter\StorageAdapter;
 use Alcaeus\Storage\Changes;
+use Alcaeus\Storage\Exception\UnsupportedQuery;
 use Alcaeus\Storage\MongoDB\CollectionAdapter;
 use Alcaeus\Storage\MongoDB\Connection;
+use Alcaeus\Storage\MongoDB\FindQuery;
 use Alcaeus\Storage\MongoDB\MongoDBStorage;
-use Alcaeus\Storage\Query;
 use Alcaeus\Storage\Test\AdapterContractTestCase;
 use Alcaeus\Storage\Test\Model\Author;
 use MongoDB\Client;
@@ -22,6 +24,7 @@ use function getenv;
 #[CoversClass(MongoDBStorage::class)]
 #[CoversClass(CollectionAdapter::class)]
 #[CoversClass(Connection::class)]
+#[CoversClass(FindQuery::class)]
 class CollectionAdapterTest extends AdapterContractTestCase
 {
     private const DATABASE = 'alcaeus_storage_tests';
@@ -55,12 +58,25 @@ class CollectionAdapterTest extends AdapterContractTestCase
         self::assertSame($this->mongo->format(), $this->createAdapter('authors', Author::class)->format());
     }
 
-    public function testALimitOfZeroFindsNothing(): void
+    public function testFindBy(): void
     {
-        $adapter = $this->adapter();
-        $adapter->insert('_id', (object) ['_id' => 'a']);
+        $this->createArticles();
+        $manager = $this->createManager();
 
-        self::assertSame([], [...$adapter->findBy(new Query(limit: 0))]);
+        self::assertSame(['a1', 'a3'], $this->ids($manager->findBy(
+            'articles',
+            new FindQuery(['author' => 'ada'], ['sort' => ['_id' => 1]]),
+        )));
+        self::assertSame(['a2'], $this->ids($manager->findBy(
+            'articles',
+            new FindQuery(['views' => ['$gt' => 10]], ['sort' => ['_id' => 1], 'limit' => 1]),
+        )));
+    }
+
+    public function testQueriesOfOtherAdaptersAreNotSupported(): void
+    {
+        $this->expectException(UnsupportedQuery::class);
+        [...$this->adapter()->findBy(new InMemoryQuery())];
     }
 
     public function testUpdatesRemoveFields(): void
