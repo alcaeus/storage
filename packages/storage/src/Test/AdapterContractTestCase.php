@@ -6,7 +6,6 @@ namespace Alcaeus\Storage\Test;
 
 use Alcaeus\Storage\Adapter\StorageAdapter;
 use Alcaeus\Storage\Adapter\Transactional;
-use Alcaeus\Storage\Direction;
 use Alcaeus\Storage\Exception\FlushFailed;
 use Alcaeus\Storage\Exception\RecordNotFound;
 use Alcaeus\Storage\ObjectManager;
@@ -132,27 +131,6 @@ abstract class AdapterContractTestCase extends TestCase
         $this->assertFlushFails($manager, RecordNotFound::class);
     }
 
-    public function testFindBy(): void
-    {
-        $this->createArticles();
-        $manager = $this->createManager();
-
-        $ada = $manager->find('authors', 'ada');
-        assert($ada !== null);
-
-        self::assertSame(['a1'], $this->ids($manager->findBy('articles', ['published' => true])));
-        self::assertSame(['a1', 'a3'], $this->ids($manager->findBy('articles', ['author' => $ada], ['id' => Direction::Ascending])));
-        self::assertSame(['a2', 'a3'], $this->ids($manager->findBy('articles', ['summary' => null], ['id' => Direction::Ascending])));
-        self::assertSame(['a3'], $this->ids($manager->findBy('articles', ['views' => 20, 'title' => 'Third'])));
-        self::assertSame(
-            ['a3', 'a2', 'a1'],
-            $this->ids($manager->findBy('articles', [], ['views' => Direction::Descending, 'id' => Direction::Descending])),
-        );
-        self::assertSame(['a2'], $this->ids($manager->findBy('articles', [], ['id' => Direction::Ascending], 1, 1)));
-        self::assertSame(['a2', 'a3'], $this->ids($manager->findBy('articles', [], ['id' => Direction::Ascending], offset: 1)));
-        self::assertSame([], $manager->findBy('articles', ['title' => 'Unknown']));
-    }
-
     public function testNewObjectsMayReferToEachOther(): void
     {
         $manager = $this->createManager();
@@ -188,6 +166,60 @@ abstract class AdapterContractTestCase extends TestCase
         self::assertSame('reply', $stored->text);
         self::assertSame('first', $stored->replyTo?->text);
         self::assertSame('c1', $stored->replyTo->id);
+    }
+
+    public function testRemovalsFollowWhatIsStored(): void
+    {
+        $this->createArticles();
+
+        $manager = $this->createManager();
+        $article = $this->article($manager, 'a1');
+        $ada = $article->author;
+        // The record still refers to ada, whatever the object says
+        $article->author = $this->article($manager, 'a2')->author;
+        $manager->remove($this->article($manager, 'a3'));
+        $manager->remove($ada);
+        $manager->remove($article);
+        $manager->flush();
+
+        self::assertNull($this->createManager()->find('authors', 'ada'));
+    }
+
+    public function testObjectsReferringToDeletedOnesCanStillBeFlushed(): void
+    {
+        $this->createArticles();
+
+        $manager = $this->createManager();
+        $article = $this->article($manager, 'a2');
+        $manager->remove($article);
+        $manager->flush();
+        $manager->flush();
+
+        self::assertNull($this->createManager()->find('articles', 'a2'));
+    }
+
+    public function testObjectsReferringToEachOtherCanBeRemoved(): void
+    {
+        $manager = $this->createManager();
+        $ada = new Author('ada', 'Ada');
+        $grace = new Author('grace', 'Grace');
+        $ada->mentor = $grace;
+        $grace->mentor = $ada;
+        $manager->persist('authors', $ada);
+        $manager->persist('authors', $grace);
+        $manager->flush();
+
+        $manager = $this->createManager();
+        $stored = $manager->find('authors', 'ada');
+        self::assertInstanceOf(Author::class, $stored);
+        $mentor = $stored->mentor;
+        self::assertNotNull($mentor);
+        $manager->remove($stored);
+        $manager->remove($mentor);
+        $manager->flush();
+
+        self::assertNull($this->createManager()->find('authors', 'ada'));
+        self::assertNull($this->createManager()->find('authors', 'grace'));
     }
 
     public function testFailedTransactionsAreRolledBack(): void
@@ -230,7 +262,7 @@ abstract class AdapterContractTestCase extends TestCase
         return $this->storage;
     }
 
-    private function createArticles(): void
+    protected function createArticles(): void
     {
         $manager = $this->createManager();
         $ada = new Author('ada', 'Ada');
@@ -258,7 +290,7 @@ abstract class AdapterContractTestCase extends TestCase
         $manager->flush();
     }
 
-    private function article(ObjectManager $manager, string $identifier): Article
+    protected function article(ObjectManager $manager, string $identifier): Article
     {
         $article = $manager->find('articles', $identifier);
         self::assertInstanceOf(Article::class, $article);
@@ -289,7 +321,7 @@ abstract class AdapterContractTestCase extends TestCase
      *
      * @return list<string>
      */
-    private function ids(array $articles): array
+    protected function ids(array $articles): array
     {
         return array_map(static function (object $article): string {
             assert($article instanceof Article);

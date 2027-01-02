@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace Alcaeus\Storage;
 
-use Closure;
+use Alcaeus\Metadata\MetadataRegistry;
 
-use function array_any;
+use function array_fill_keys;
 use function array_filter;
+use function array_intersect_key;
 use function array_keys;
-use function array_shift;
-use function assert;
-
-use const ARRAY_FILTER_USE_KEY;
+use function array_map;
+use function array_merge;
+use function array_values;
+use function count;
+use function in_array;
 
 /**
  * Orders objects so that each comes after the ones it refers to, which foreign keys need
+ *
+ * The graph of the metadata says which classes can refer to each other. Objects are ordered by class along it, and only
+ * the objects of classes that form a cycle are ordered by their references
  *
  * @internal
  */
@@ -32,76 +37,75 @@ final class ReferenceOrder
      *
      * @return list<array{int, list<int>}> The object IDs with their deferred references
      */
-    public static function sort(array $objects, array $references): array
+    public static function sort(array $objects, array $references, MetadataRegistry $registry): array
     {
-        $remaining = $objects;
-        $sorted = [];
+        $ids = [];
+        foreach ($objects as $id => $object) {
+            $ids[$object::class][] = $id;
+        }
 
-        while ($remaining !== []) {
-            $pending = [];
-            foreach (array_keys($remaining) as $id) {
-                $pending[$id] = array_filter(
-                    $references[$id] ?? [],
-                    static fn (int $target) => isset($remaining[$target]),
-                    ARRAY_FILTER_USE_KEY,
-                );
+        $sorted = [];
+        $classes = StronglyConnectedComponents::find(array_keys($ids), $registry->getLinkedClassNames(...));
+        foreach ($classes as $component) {
+            $members = array_merge(...array_values(array_intersect_key($ids, array_fill_keys($component, true))));
+            if ($members === []) {
+                continue;
             }
 
-            $next = self::firstWithout($pending, static fn () => true)
-                // Every object waits for another one, so there is a cycle to break
-                ?? self::firstWithout($pending, static fn (bool $deferrable) => ! $deferrable, true)
-                ?? self::firstWithout($pending, static fn () => false, true);
-            assert($next !== null);
+            // Objects of a class that cannot be part of a cycle cannot refer to each other
+            $cyclic = count($component) > 1
+                || in_array($component[0], $registry->getLinkedClassNames($component[0]), true);
 
-            $sorted[] = [$next, array_keys(array_filter($pending[$next]))];
-            unset($remaining[$next]);
+            $sorted = [
+                ...$sorted,
+                ...$cyclic
+                    ? self::sortByReferences($members, $references)
+                    : array_map(static fn (int $id) => [$id, []], $members),
+            ];
         }
 
         return $sorted;
     }
 
     /**
-     * The first object without a pending reference that matches
+     * @param list<int>                    $ids
+     * @param array<int, array<int, bool>> $references
      *
-     * @param array<int, array<int, bool>> $pending
-     * @param Closure(bool): bool          $matches Takes whether a reference can be deferred
-     * @param bool                         $inCycle Whether the object has to be part of a cycle
+     * @return list<array{int, list<int>}>
      */
-    private static function firstWithout(array $pending, Closure $matches, bool $inCycle = false): ?int
+    private static function sortByReferences(array $ids, array $references): array
     {
-        foreach ($pending as $id => $references) {
-            if ($inCycle && ! self::reaches($pending, $id, $id)) {
+        $members = array_fill_keys($ids, true);
+        $sorted = [];
+
+        $components = StronglyConnectedComponents::find(
+            $ids,
+            static fn (int $id) => array_keys(array_intersect_key($references[$id] ?? [], $members)),
+        );
+        foreach ($components as $component) {
+            if (count($component) === 1) {
+                $sorted[] = [$component[0], []];
+
                 continue;
             }
 
-            if (! array_any($references, static fn (bool $deferrable) => $matches($deferrable))) {
-                return $id;
+            // Within a cycle, only the references that cannot be deferred decide the order
+            $inCycle = array_fill_keys($component, true);
+            $order = array_merge(...StronglyConnectedComponents::find(
+                $component,
+                static fn (int $id) => array_keys(array_filter(
+                    array_intersect_key($references[$id], $inCycle),
+                    static fn (bool $deferrable) => ! $deferrable,
+                )),
+            ));
+
+            $later = $inCycle;
+            foreach ($order as $id) {
+                unset($later[$id]);
+                $sorted[] = [$id, array_keys(array_filter(array_intersect_key($references[$id], $later)))];
             }
         }
 
-        return null;
-    }
-
-    /** @param array<int, array<int, bool>> $pending */
-    private static function reaches(array $pending, int $from, int $to): bool
-    {
-        $queue = array_keys($pending[$from]);
-        $seen = [];
-
-        while ($queue !== []) {
-            $id = array_shift($queue);
-            if ($id === $to) {
-                return true;
-            }
-
-            if (isset($seen[$id])) {
-                continue;
-            }
-
-            $seen[$id] = true;
-            $queue = [...$queue, ...array_keys($pending[$id])];
-        }
-
-        return false;
+        return $sorted;
     }
 }

@@ -6,19 +6,22 @@ namespace Alcaeus\Tests\Storage;
 
 use Alcaeus\Metadata\Exception\Reference\MissingIdentifier;
 use Alcaeus\Metadata\Exception\Store\StoreClassMismatch;
+use Alcaeus\Storage\Adapter\InMemoryQuery;
 use Alcaeus\Storage\Changes;
 use Alcaeus\Storage\Exception\DuplicateIdentifier;
 use Alcaeus\Storage\Exception\FlushFailed;
 use Alcaeus\Storage\Exception\IdentifierChanged;
-use Alcaeus\Storage\Exception\ManagerClosed;
 use Alcaeus\Storage\Exception\NotManaged;
 use Alcaeus\Storage\Exception\NotWritable;
+use Alcaeus\Storage\Exception\ObjectNotFound;
 use Alcaeus\Storage\Exception\StoreMismatch;
 use Alcaeus\Storage\Exception\UnpersistedReference;
 use Alcaeus\Storage\ObjectManager;
 use Alcaeus\Storage\ReferenceOrder;
 use Alcaeus\Storage\References;
 use Alcaeus\Storage\Storage;
+use Alcaeus\Storage\StoredState;
+use Alcaeus\Storage\StronglyConnectedComponents;
 use Alcaeus\Storage\Test\Model\Comment;
 use Alcaeus\Tests\Storage\Fixtures\Link;
 use Alcaeus\Tests\Storage\Fixtures\Node;
@@ -30,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use stdClass;
 
+use function array_diff;
 use function array_map;
 use function array_slice;
 use function array_values;
@@ -38,12 +42,14 @@ use function implode;
 
 #[CoversClass(ObjectManager::class)]
 #[CoversClass(ReferenceOrder::class)]
+#[CoversClass(StronglyConnectedComponents::class)]
 #[CoversClass(References::class)]
 #[CoversClass(Changes::class)]
 #[CoversClass(FlushFailed::class)]
 #[CoversClass(DuplicateIdentifier::class)]
 #[CoversClass(IdentifierChanged::class)]
-#[CoversClass(ManagerClosed::class)]
+#[CoversClass(ObjectNotFound::class)]
+#[CoversClass(StoredState::class)]
 #[CoversClass(NotManaged::class)]
 #[CoversClass(NotWritable::class)]
 #[CoversClass(UnpersistedReference::class)]
@@ -227,15 +233,16 @@ class WritingTest extends TestCase
         self::assertSame('update comments {"replyTo":"2"}', $this->log[2]);
     }
 
-    public function testQueriesByAnObjectWithoutIdentifierFail(): void
+    public function testReferencingAnObjectWithoutIdentifierFails(): void
     {
         $comment = new ReflectionClass(Comment::class)->newInstanceWithoutConstructor();
+        $store = $this->storage->registry->getStore('comments');
 
         $this->expectException(MissingIdentifier::class);
-        $this->manager->findBy('comments', ['replyTo' => $comment]);
+        $this->manager->getIdentifier($store, $comment, $this->storage->registry);
     }
 
-    public function testFailedFlushClosesTheManager(): void
+    public function testAFailedFlushCanBeRepeated(): void
     {
         $this->comments->failOn = 'insert';
         $this->manager->persist('users', new User('ada', 'Ada'));
@@ -253,8 +260,114 @@ class WritingTest extends TestCase
             );
         }
 
-        $this->expectException(ManagerClosed::class);
-        $this->manager->find('users', 'ada');
+        $this->comments->failOn = null;
+        $this->log->exchangeArray([]);
+        $this->manager->flush();
+
+        self::assertSame(['begin', 'insert comments', 'commit'], $this->summary());
+    }
+
+    public function testDeletedObjectsCannotBeNewlyReferenced(): void
+    {
+        $grace = new User('grace', 'Grace');
+        $this->manager->persist('users', $grace);
+        $this->manager->flush();
+        $this->manager->remove($grace);
+        $this->manager->flush();
+
+        $ada = new User('ada', 'Ada');
+        $ada->mentor = $grace;
+        $this->manager->persist('users', $ada);
+
+        $this->expectException(UnpersistedReference::class);
+        $this->manager->flush();
+    }
+
+    public function testDeletedObjectsCannotBeRemovedAgainButPersisted(): void
+    {
+        $user = new User('ada', 'Ada');
+        $this->manager->persist('users', $user);
+        $this->manager->flush();
+        $this->manager->remove($user);
+        $this->manager->flush();
+
+        try {
+            $this->manager->remove($user);
+            self::fail('Expected an exception');
+        } catch (NotManaged) {
+        }
+
+        $this->manager->persist('users', $user);
+        $this->manager->flush();
+        self::assertNotNull($this->users->adapter->find('id', 'ada'));
+    }
+
+    public function testMissingRecordsCanBeCreated(): void
+    {
+        $this->users->adapter->insert('id', (object) ['id' => 'ada', 'fullName' => 'Ada', 'mentor' => 'ghost']);
+        $ada = $this->findUser('ada');
+        $ghost = $ada->mentor;
+        self::assertNotNull($ghost);
+        self::assertNull($this->manager->find('users', 'ghost'));
+
+        try {
+            $this->manager->persist('users', $ghost);
+            self::fail('Expected an exception');
+        } catch (ObjectNotFound) {
+        }
+
+        $this->manager->persist('users', new User('ghost', 'Ghost'));
+        // The record still refers to the identifier, which is no change
+        $ada->name = 'Countess';
+        $this->manager->flush();
+
+        self::assertSame(['begin', 'insert users', 'update users', 'commit'], $this->summary());
+        self::assertSame('ghost', $this->users->adapter->find('id', 'ada')?->mentor);
+    }
+
+    public function testCyclesAreEmptiedBeforeDeleting(): void
+    {
+        $first = new Node(1);
+        $second = new Node(2);
+        $second->parent = $first;
+        $first->parent = $first;
+        $first->next = $second;
+        $this->manager->persist('nodes', $first);
+        $this->manager->persist('nodes', $second);
+        $this->manager->flush();
+        $this->log->exchangeArray([]);
+
+        $this->manager->remove($first);
+        $this->manager->remove($second);
+        $this->manager->flush();
+
+        self::assertSame(['begin', 'update nodes', 'delete nodes', 'delete nodes', 'commit'], $this->summary());
+        self::assertSame('update nodes {"next":null}', $this->log[1]);
+        self::assertStringContainsString('2', $this->log[2]);
+    }
+
+    public function testObjectsAreWrittenByClassAlongTheMetadataGraph(): void
+    {
+        $this->manager->persist('nodes', $this->nodeLinkedTo('ada'));
+        $this->manager->persist('comments', new Comment('c1', 'hi'));
+        $this->manager->persist('nodes', $this->nodeLinkedTo('grace', 2));
+        $this->manager->flush();
+
+        self::assertSame(
+            ['insert users', 'insert users', 'insert nodes', 'insert nodes', 'insert comments'],
+            array_values(array_diff($this->summary(), ['begin', 'commit'])),
+        );
+    }
+
+    private function nodeLinkedTo(string $name, int $id = 1): Node
+    {
+        $user = new User($name, $name);
+        $this->manager->persist('users', $user);
+        $node = new Node($id);
+        $node->parent = $node;
+        $node->link = new Link($user);
+
+        return $node;
     }
 
     public function testFailedTransactionsAreRolledBack(): void
@@ -307,7 +420,7 @@ class WritingTest extends TestCase
         $this->manager->remove($user);
 
         self::assertNull($this->manager->find('users', 'ada'));
-        self::assertSame([], $this->manager->findBy('users'));
+        self::assertSame([], $this->manager->findBy('users', new InMemoryQuery()));
 
         // Persisting it again takes the removal back
         $this->manager->persist('users', $user);

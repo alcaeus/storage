@@ -50,6 +50,14 @@ class MetadataRegistryTest extends TestCase
         self::assertSame([], $this->getLinkedClasses($registry, UnmappedObjectField::class));
     }
 
+    public function testLinkedClassNames(): void
+    {
+        $registry = new MetadataRegistry();
+
+        self::assertSame([CycleB::class], $registry->getLinkedClassNames(CycleA::class));
+        self::assertSame([SelfReferencing::class], $registry->getLinkedClassNames(SelfReferencing::class));
+    }
+
     public function testSelfReferencingClass(): void
     {
         $registry = new MetadataRegistry();

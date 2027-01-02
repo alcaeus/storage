@@ -74,7 +74,7 @@ Adapters declare capabilities through interfaces, so that a view or a read-only 
 | Interface | Methods |
 |---|---|
 | `StorageAdapter` | `format()` |
-| `Reader` | `find(identifierField, identifier)`, `findBy(query)` |
+| `Reader` | `find(identifierField, identifier)`, `findBy(Query)` |
 | `Writer` | `insert(identifierField, record)`, `update(identifierField, identifier, changes, record)`, `delete(identifierField, identifier)` |
 | `Transactional` | `transactionScope()`, `transactional(Closure)` |
 | `BatchReader` | `findMany(identifierField, identifiers)` |
@@ -106,7 +106,8 @@ Adapters declare capabilities through interfaces, so that a view or a read-only 
   otherwise make unchanged objects look changed.
 - `flush()` encodes again and compares field by field using `serialize()`. This also catches changes inside mutable
   embedded objects.
-- Only changed fields are written, so that fields the class does not map survive an update.
+- Only changed fields are written, so that fields the class does not map survive an update. This covers the fields of
+  the record itself: an embedded object that changed is replaced as a whole.
 - Ghosts that were never loaded are skipped.
 - Taking the snapshot loads embedded lazy objects. That is acceptable for now.
 - Changing the identifier of a managed object fails.
@@ -116,13 +117,18 @@ Adapters declare capabilities through interfaces, so that a view or a read-only 
 - Everything that can be checked is checked before the first write: references to objects that were not persisted,
   changes in a read-only store and changed identifiers.
 - Inserts are ordered so that referenced objects come first, which foreign keys need. Then
-  updates, then deletes in reverse order. Removed objects are loaded to find that order.
+  updates, then deletes in reverse order. The graph of the metadata orders the classes; only objects of classes that can
+  form a cycle are ordered by their references.
+- Deletes go by the references the records hold, not the ones the objects hold now. Removed objects are loaded to find
+  them.
 - A cycle of new objects is broken at a reference that is a nullable property: it is inserted empty and updated
-  afterwards. A cycle without one is inserted as it is.
+  afterwards. A cycle without one is inserted as it is. Before deleting a cycle, such references are emptied.
 - A reference to a new object that was not persisted fails. Nothing cascades.
 - Adjacent writes with the same transaction scope run in one transaction. **A flush across scopes is not atomic.**
   The error says what was written.
-- After a failed write the manager is closed and has to be discarded.
+- The manager stays usable after a failed write. What was rolled back or not tried is still pending.
+- Deleted objects, and references without a record, leave the identity map but stay known, so that records may keep
+  referring to them. A reference to one cannot be newly written.
 
 ## Changes to the mapping
 
@@ -148,11 +154,14 @@ unpublished.
 
 ## Queries
 
-`findBy()` takes equality criteria on properties, plus order, limit and offset. Values are encoded with the codec of the
-field. An adapter that cannot express part of a query throws; it never filters in memory.
+`Query` is an interface without methods. Each adapter has query classes of its own, in the terms of its location, using
+field names and values as stored, and may understand those of other adapters. `findBy()` passes the query to the adapter
+and hydrates the records. An adapter throws for a query it does not understand or cannot express; it never filters in
+memory. A common vocabulary for criteria, order and limits is left for later, as it quickly runs into features that only
+some locations have.
 
-Anything else uses the adapter's own client: a filter document, a `QueryBuilder`, or query parameters. The resulting
-records are passed to `ObjectManager::hydrate($store, $record)` and join the identity map.
+Records read with the adapter's own client can also be passed to `ObjectManager::hydrate($store, $record)`, and join the
+identity map.
 
 ## The adapters
 
@@ -219,6 +228,13 @@ One pull request each.
 - [ ] **8. Batch loading.** Load pending references of a store in one query, to avoid one per object.
 
 Steps 5 to 7 do not depend on each other. SQL tests the design hardest (foreign keys, flat rows), so its needs are part of the design above rather than an afterthought.
+
+## Future scope
+
+- **Identifier generators**: assign an identifier when an object is first persisted, without taking it from the
+  database, similar to the generator strategies of the Doctrine ODM.
+- **Upsert** as a kind of write. Not every adapter can do one, so it would be another capability.
+- **A query vocabulary** shared by adapters, see [Queries](#queries).
 
 ## Out of scope for now
 

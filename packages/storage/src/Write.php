@@ -11,12 +11,16 @@ namespace Alcaeus\Storage;
  */
 final readonly class Write
 {
-    /** @param list<object> $deferred Referenced objects whose identifier is left empty for now */
+    /**
+     * @param list<object> $deferred Referenced objects whose identifier is left empty for now
+     * @param list<string> $clear    For an update that only empties references, before deleting: their stored field names
+     */
     public function __construct(
         public WriteType $type,
         public object $object,
         public ManagedObject $managed,
         public array $deferred = [],
+        public array $clear = [],
     ) {
     }
 }

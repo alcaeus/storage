@@ -16,6 +16,7 @@ use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
 use ReflectionClass;
 use Symfony\Component\TypeInfo\Type;
 
+use function array_values;
 use function class_exists;
 
 final class MetadataRegistry
@@ -98,6 +99,28 @@ final class MetadataRegistry
         } catch (UnmappedClass) {
             return null;
         }
+    }
+
+    /**
+     * The mapped classes that the fields of a class refer to or embed
+     *
+     * @param class-string $className
+     *
+     * @return list<class-string>
+     */
+    public function getLinkedClassNames(string $className): array
+    {
+        // The node is connected once its metadata is loaded
+        new ReflectionClass(ObjectMetadata::class)->initializeLazyObject($this->getMetadata($className));
+
+        $classNames = [];
+        foreach ($this->graph->getOutgoingEdges($this->graph->getNode($className)) as $edge) {
+            /** @var class-string $linkedClass */
+            $linkedClass = $edge->to->id;
+            $classNames[$linkedClass] = $linkedClass;
+        }
+
+        return array_values($classNames);
     }
 
     public function hasMetadata(string $className): bool

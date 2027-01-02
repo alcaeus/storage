@@ -7,12 +7,13 @@ namespace Alcaeus\Storage\Adapter;
 use Alcaeus\Metadata\Format\Format;
 use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Storage\Changes;
-use Alcaeus\Storage\Direction;
 use Alcaeus\Storage\Exception\DuplicateIdentifier;
 use Alcaeus\Storage\Exception\RecordNotFound;
+use Alcaeus\Storage\Exception\UnsupportedQuery;
 use Alcaeus\Storage\Query;
 use Closure;
 use InvalidArgumentException;
+use SortDirection;
 use stdClass;
 use Throwable;
 
@@ -56,6 +57,10 @@ final class InMemoryAdapter implements Reader, Writer, Transactional
     /** @return list<stdClass> */
     public function findBy(Query $query): array
     {
+        if (! $query instanceof InMemoryQuery) {
+            throw new UnsupportedQuery(sprintf('"%s" is not an %s.', $query::class, InMemoryQuery::class));
+        }
+
         $records = array_values(array_filter($this->records, static function (stdClass $record) use ($query): bool {
             foreach ($query->criteria as $field => $value) {
                 if (serialize($record->$field ?? null) !== serialize($value)) {
@@ -70,7 +75,7 @@ final class InMemoryAdapter implements Reader, Writer, Transactional
             foreach ($query->order as $field => $direction) {
                 $result = ($a->$field ?? null) <=> ($b->$field ?? null);
                 if ($result !== 0) {
-                    return $direction === Direction::Ascending ? $result : -$result;
+                    return $direction === SortDirection::Ascending ? $result : -$result;
                 }
             }
 

@@ -14,13 +14,8 @@ final class ManagedObject
     /** @var mixed A record to hydrate the object with, instead of reading one */
     public mixed $record = null;
 
-    /**
-     * The encoded fields as they were last read or written, serialized and indexed by their name in the record. Null as
-     * long as the object is not loaded
-     *
-     * @var array<string, string>|null
-     */
-    public ?array $snapshot = null;
+    /** The record as it was last read or written. Null as long as the object is not loaded */
+    public ?StoredState $stored = null;
 
     /**
      * @param mixed  $identifier The PHP value of the identifier
