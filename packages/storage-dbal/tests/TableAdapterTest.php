@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Storage\DBAL;
 
+use Alcaeus\Storage\Adapter\InMemoryQuery;
 use Alcaeus\Storage\Adapter\StorageAdapter;
 use Alcaeus\Storage\DBAL\DbalStorage;
+use Alcaeus\Storage\DBAL\SelectQuery;
 use Alcaeus\Storage\DBAL\TableAdapter;
 use Alcaeus\Storage\DBAL\ViewAdapter;
+use Alcaeus\Storage\Exception\UnsupportedQuery;
 use Alcaeus\Storage\Test\AdapterContractTestCase;
+use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Schema\Schema;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass(DbalStorage::class)]
+#[CoversClass(SelectQuery::class)]
 #[CoversClass(TableAdapter::class)]
 #[CoversClass(ViewAdapter::class)]
 class TableAdapterTest extends AdapterContractTestCase
@@ -62,5 +67,23 @@ class TableAdapterTest extends AdapterContractTestCase
     protected function createAdapter(string $storeName, string $className): StorageAdapter
     {
         return $this->dbal->table($storeName);
+    }
+
+    public function testFindBy(): void
+    {
+        $this->createArticles();
+        $manager = $this->createManager();
+
+        self::assertSame(['a1', 'a3'], $this->ids($manager->findBy('articles', new SelectQuery(
+            static fn (QueryBuilder $builder) => $builder
+                ->where($builder->expr()->eq('author', $builder->createNamedParameter('ada')))
+                ->orderBy('id'),
+        ))));
+    }
+
+    public function testQueriesOfOtherAdaptersAreNotSupported(): void
+    {
+        $this->expectException(UnsupportedQuery::class);
+        $this->createManager()->findBy('articles', new InMemoryQuery());
     }
 }

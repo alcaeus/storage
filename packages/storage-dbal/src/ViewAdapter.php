@@ -6,7 +6,6 @@ namespace Alcaeus\Storage\DBAL;
 
 use Alcaeus\Metadata\Format\Format;
 use Alcaeus\Storage\Adapter\Reader;
-use Alcaeus\Storage\Direction;
 use Alcaeus\Storage\Exception\UnsupportedQuery;
 use Alcaeus\Storage\Query;
 use Doctrine\DBAL\Connection;
@@ -17,8 +16,10 @@ use function array_map;
 use function explode;
 use function implode;
 use function is_bool;
+use function is_float;
 use function is_int;
 use function sprintf;
+use function var_export;
 
 /** Reads the rows of a view */
 class ViewAdapter implements Reader
@@ -50,21 +51,12 @@ class ViewAdapter implements Reader
     /** @return list<array<string, mixed>> */
     public function findBy(Query $query): array
     {
+        if (! $query instanceof SelectQuery) {
+            throw new UnsupportedQuery(sprintf('"%s" is not a %s.', $query::class, SelectQuery::class));
+        }
+
         $builder = $this->select();
-
-        foreach ($query->criteria as $field => $value) {
-            if ($value instanceof JsonValue) {
-                throw new UnsupportedQuery(sprintf('databases cannot compare the JSON column "%s" in a portable way.', $field));
-            }
-
-            $this->where($builder, $field, $value);
-        }
-
-        foreach ($query->order as $field => $direction) {
-            $builder->addOrderBy($this->quote($field), $direction === Direction::Ascending ? 'ASC' : 'DESC');
-        }
-
-        $builder->setFirstResult($query->offset)->setMaxResults($query->limit);
+        ($query->configure)($builder);
 
         return $builder->executeQuery()->fetchAllAssociative();
     }
@@ -78,6 +70,17 @@ class ViewAdapter implements Reader
     protected function quote(string $identifier): string
     {
         return $this->connection->getDatabasePlatform()->quoteSingleIdentifier($identifier);
+    }
+
+    /** The value to bind for a field */
+    protected function parameter(mixed $value): mixed
+    {
+        return match (true) {
+            $value instanceof JsonValue => $value->json,
+            // Converting a float to a string for the database would round it
+            is_float($value) => var_export($value, true),
+            default => $value,
+        };
     }
 
     protected function type(mixed $value): ParameterType
@@ -102,6 +105,9 @@ class ViewAdapter implements Reader
 
         $builder->andWhere($value === null
             ? $builder->expr()->isNull($column)
-            : $builder->expr()->eq($column, $builder->createPositionalParameter($value, $this->type($value))));
+            : $builder->expr()->eq(
+                $column,
+                $builder->createPositionalParameter($this->parameter($value), $this->type($value)),
+            ));
     }
 }

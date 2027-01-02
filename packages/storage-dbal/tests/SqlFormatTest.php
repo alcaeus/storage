@@ -15,7 +15,6 @@ use Alcaeus\Storage\DBAL\SqlDateTimeCodec;
 use Alcaeus\Storage\DBAL\SqlFormat;
 use Alcaeus\Storage\DBAL\ViewAdapter;
 use Alcaeus\Storage\Exception\NotWritable;
-use Alcaeus\Storage\Exception\UnsupportedQuery;
 use Alcaeus\Storage\Storage;
 use Alcaeus\Storage\Test\Model\Source;
 use DateTime;
@@ -25,7 +24,6 @@ use MongoDB\BSON\ObjectId;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
-use stdClass;
 use Symfony\Component\TypeInfo\Type;
 use Symfony\Component\Uid\Uuid;
 
@@ -77,12 +75,6 @@ class SqlFormatTest extends TestCase
         self::assertSame('2026-03-04 03:06:07 +00:00', $stored->when?->format('Y-m-d H:i:s P'));
         self::assertEquals((object) ['a' => 1], $stored->plain);
         self::assertEquals(new Price(5), $stored->price);
-    }
-
-    public function testJsonColumnsCannotBeQueried(): void
-    {
-        $this->expectException(UnsupportedQuery::class);
-        $this->storage->createObjectManager()->findBy('records', ['plain' => new stdClass()]);
     }
 
     public function testViewsAreOnlyRead(): void

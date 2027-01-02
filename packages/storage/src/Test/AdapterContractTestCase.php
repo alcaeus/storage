@@ -41,7 +41,8 @@ abstract class AdapterContractTestCase extends TestCase
         $author = new Author('ada', 'Ada');
         $article = new Article('a1', 'Hello', $author);
         $article->views = 3;
-        $article->rating = 4.5;
+        // Needs more digits than PHP prints by default
+        $article->rating = 1234567.891234567;
         $article->published = true;
         $article->publishedAt = new DateTimeImmutable('2026-03-04T05:06:07+00:00');
         $article->source = new Source('Notes', 1843);
@@ -55,7 +56,7 @@ abstract class AdapterContractTestCase extends TestCase
         $stored = $this->article($this->createManager(), 'a1');
         self::assertSame('Hello', $stored->title);
         self::assertSame(3, $stored->views);
-        self::assertSame(4.5, $stored->rating);
+        self::assertSame(1234567.891234567, $stored->rating);
         self::assertTrue($stored->published);
         self::assertNull($stored->summary);
         self::assertEquals($article->publishedAt, $stored->publishedAt);

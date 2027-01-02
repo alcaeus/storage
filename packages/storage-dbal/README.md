@@ -29,7 +29,17 @@ create.
 - Each field is a column with the name of the field. Names are quoted, so PostgreSQL needs the columns of mixed-case
   fields to be created quoted as well.
 - The application assigns identifiers. Tables with composite keys cannot be mapped.
-- `findBy()` cannot compare JSON columns. For queries beyond it, use DBAL and pass the rows to
+- `findBy()` takes a `SelectQuery`, which gets a DBAL `QueryBuilder` that selects all columns of the table:
+
+  ```php
+  $posts = $manager->findBy('posts', new SelectQuery(
+      static fn (QueryBuilder $builder) => $builder
+          ->where($builder->expr()->eq('author', $builder->createNamedParameter('ada')))
+          ->orderBy('title'),
+  ));
+  ```
+
+  Names and values are those of the columns. Rows that you read with DBAL yourself can be passed to
   `ObjectManager::hydrate()`.
 
 ## Columns

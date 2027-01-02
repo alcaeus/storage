@@ -34,7 +34,7 @@ final class TableAdapter extends ViewAdapter implements Writer, Transactional
         $affected = $this->connection->update(
             $this->table(),
             $data,
-            [$column => $identifier],
+            [$column => $this->parameter($identifier)],
             [...$types, $column => $this->type($identifier)],
         );
 
@@ -49,7 +49,7 @@ final class TableAdapter extends ViewAdapter implements Writer, Transactional
         $column = $this->quote($identifierField);
         $affected = $this->connection->delete(
             $this->table(),
-            [$column => $identifier],
+            [$column => $this->parameter($identifier)],
             [$column => $this->type($identifier)],
         );
 
@@ -81,9 +81,8 @@ final class TableAdapter extends ViewAdapter implements Writer, Transactional
         $types = [];
         foreach ($values as $name => $value) {
             $column = $this->quote((string) $name);
-            $value = $value instanceof JsonValue ? $value->json : $value;
-            $data[$column] = $value;
-            $types[$column] = $this->type($value);
+            $data[$column] = $this->parameter($value);
+            $types[$column] = $this->type($data[$column]);
         }
 
         return [$data, $types];
