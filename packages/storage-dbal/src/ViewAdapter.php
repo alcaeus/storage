@@ -60,7 +60,10 @@ class ViewAdapter implements BatchReader
         foreach (array_chunk($identifiers, 1000) as $chunk) {
             $builder = $this->select();
             $placeholders = array_map(
-                fn (mixed $identifier) => $builder->createPositionalParameter($identifier, $this->type($identifier)),
+                fn (mixed $identifier) => $builder->createPositionalParameter(
+                    $this->parameter($identifier),
+                    $this->type($identifier),
+                ),
                 $chunk,
             );
             $builder->where($builder->expr()->in($this->quote($identifierField), $placeholders));
