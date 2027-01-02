@@ -6,6 +6,7 @@ namespace Alcaeus\Storage;
 
 use Closure;
 
+use function array_key_last;
 use function array_map;
 use function array_pop;
 use function assert;
@@ -68,22 +69,61 @@ final class StronglyConnectedComponents
         return $search->components;
     }
 
-    /** @param TNode $node */
-    private function visit(int|string $node): void
+    /**
+     * Searches depth first with a stack of its own, as a long chain of nodes would exceed what recursion allows
+     *
+     * @param TNode $start
+     */
+    private function visit(int|string $start): void
+    {
+        $path = [$this->open($start)];
+
+        while ($path !== []) {
+            $current = array_key_last($path);
+            [$node, $targets, $next] = $path[$current];
+
+            if ($next < count($targets)) {
+                $path[$current][2] = $next + 1;
+                $target = $targets[$next];
+
+                if (! isset($this->index[$target])) {
+                    $path[] = $this->open($target);
+                } elseif (isset($this->onStack[$target])) {
+                    $this->low[$node] = min($this->low[$node], $this->index[$target]);
+                }
+
+                continue;
+            }
+
+            array_pop($path);
+            $this->close($node);
+
+            if ($path === []) {
+                continue;
+            }
+
+            $parent = $path[array_key_last($path)][0];
+            $this->low[$parent] = min($this->low[$parent], $this->low[$node]);
+        }
+    }
+
+    /**
+     * @param TNode $node
+     *
+     * @return array{TNode, list<TNode>, int} The node, the nodes it has edges to, and how many of them were followed
+     */
+    private function open(int|string $node): array
     {
         $this->index[$node] = $this->low[$node] = count($this->index);
         $this->stack[] = $node;
         $this->onStack[$node] = true;
 
-        foreach (($this->edges)($node) as $target) {
-            if (! isset($this->index[$target])) {
-                $this->visit($target);
-                $this->low[$node] = min($this->low[$node], $this->low[$target]);
-            } elseif (isset($this->onStack[$target])) {
-                $this->low[$node] = min($this->low[$node], $this->index[$target]);
-            }
-        }
+        return [$node, ($this->edges)($node), 0];
+    }
 
+    /** @param TNode $node All its edges have been followed */
+    private function close(int|string $node): void
+    {
         $this->finished[$node] = count($this->finished);
         if ($this->low[$node] !== $this->index[$node]) {
             return;
