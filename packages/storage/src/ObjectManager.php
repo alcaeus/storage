@@ -347,6 +347,11 @@ final class ObjectManager implements ReferenceResolver
 
     private function load(object $object, ManagedObject $managed): void
     {
+        // Found to have no record before. Another object may have taken its identifier since, which this one must not replace
+        if ($managed->state === ObjectState::Gone) {
+            throw new ObjectNotFound($managed->storeName, $managed->identifier);
+        }
+
         $record = $managed->record ?? $this->read($managed->storeName, $managed->identifier);
         if ($record === null) {
             // The reference leads nowhere, so another object with the identifier can be persisted

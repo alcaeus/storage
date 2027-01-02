@@ -29,12 +29,14 @@ use Alcaeus\Tests\Storage\Fixtures\RecordingAdapter;
 use Alcaeus\Tests\Storage\Fixtures\User;
 use ArrayObject;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use stdClass;
 
 use function array_diff;
 use function array_map;
+use function array_reverse;
 use function array_slice;
 use function array_values;
 use function explode;
@@ -346,6 +348,52 @@ class WritingTest extends TestCase
 
         self::assertSame(['begin', 'insert users', 'update users', 'commit'], $this->summary());
         self::assertSame('ghost', $this->users->adapter->find('id', 'ada')?->mentor);
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testOldReferencesToAMissingRecordDoNotTouchItsReplacement(bool $flushFirst): void
+    {
+        $this->users->adapter->insert('id', (object) ['id' => 'ada', 'fullName' => 'Ada', 'mentor' => 'ghost']);
+        $ghost = $this->findUser('ada')->mentor;
+        self::assertNotNull($ghost);
+        self::assertNull($this->manager->find('users', 'ghost'));
+        $user = new User('ghost', 'Ghost');
+        $this->manager->persist('users', $user);
+        if ($flushFirst) {
+            $this->manager->flush();
+        }
+
+        try {
+            $ghost->name;
+            self::fail('Expected an exception');
+        } catch (ObjectNotFound) {
+        }
+
+        self::assertSame($user, $this->manager->find('users', 'ghost'));
+
+        $user->name = 'Renamed';
+        $this->manager->flush();
+        self::assertSame('Renamed', $this->users->adapter->find('id', 'ghost')?->fullName);
+    }
+
+    public function testLongChainsOfNewObjectsAreWritten(): void
+    {
+        $comments = [new Comment('0', 'first')];
+        for ($i = 1; $i < 2000; $i++) {
+            $comment = new Comment((string) $i, 'reply');
+            $comment->replyTo = $comments[$i - 1];
+            $comments[] = $comment;
+        }
+
+        // Starting at the end, the whole chain has to be followed to find what to write first
+        foreach (array_reverse($comments) as $comment) {
+            $this->manager->persist('comments', $comment);
+        }
+
+        $this->manager->flush();
+
+        self::assertStringContainsString('"id":"0"', $this->log[1]);
     }
 
     public function testCyclesAreEmptiedBeforeDeleting(): void
