@@ -18,5 +18,9 @@
         <include>
             <directory>src</directory>
         </include>
+        <!-- The contract tests are tests, though they are shipped with the sources -->
+        <exclude>
+            <directory>src/Test</directory>
+        </exclude>
     </source>
 </phpunit>

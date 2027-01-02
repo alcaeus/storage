@@ -43,6 +43,20 @@ class ObjectCodecTest extends TestCase
         return (new AttributeLoader())->load($className, new MetadataRegistry());
     }
 
+    public function testFieldsThatAreNotMappedStayWithTheObject(): void
+    {
+        $record = BSONDocument::fromPHP(['_id' => 1, 'notes' => 'Hi', 'fullName' => 'Ada', 'meta' => ['isbn' => '123']]);
+
+        $object = $this->documentType->decode($record);
+        self::assertInstanceOf(TestDocumentA::class, $object);
+        $object->notes = 'Changed';
+
+        self::assertEquals(
+            (object) ['_id' => 1, 'notes' => 'Changed', 'fullName' => 'Ada', 'meta' => (object) ['isbn' => '123']],
+            $this->documentType->encode($object)->toPHP(),
+        );
+    }
+
     public function testCanDecodeReturnsTrueForBSONDocument(): void
     {
         $bsonDoc = BSONDocument::fromPHP([]);

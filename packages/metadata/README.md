@@ -248,6 +248,9 @@ Besides converting whole records, the codec of a store works with their parts, w
 | `storedFieldName($property)`    | The name of the field in the record that holds a property              |
 | `fieldCodec($property)`         | The codec for the value of a property                                  |
 
+Embedded objects keep the fields of their record that their class does not map: encoding the same object again writes
+them back. A format of your own provides them with `getFields()` of its `MappedObjectCodec`.
+
 ## References
 
 A `#[Field]` property holding a mapped class embeds the object. To store a link to an object in a store instead, use

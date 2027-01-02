@@ -9,12 +9,14 @@ use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
+use Alcaeus\Tests\Metadata\Fixtures\NullableIdentifier;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 use function array_key_exists;
 use function assert;
+use function get_object_vars;
 use function is_array;
 
 /** Tests what a format gets from the base class, with plain arrays as records */
@@ -34,6 +36,34 @@ class MappedObjectCodecTest extends TestCase
         self::assertEquals($record, $codec->encode($object));
     }
 
+    public function testPropertiesThatAreNotSetAreLeftOut(): void
+    {
+        $codec = $this->createCodec();
+
+        // The name is missing, while the notes have a default
+        self::assertSame(['notes' => '', 'id' => 1], $codec->encode($codec->decode(['id' => 1])));
+    }
+
+    public function testFieldsThatAreNotMappedStayWithTheObject(): void
+    {
+        $codec = $this->createCodec();
+        $record = ['id' => 1, 'notes' => 'Hi', 'fullName' => 'Ada', 'isbn' => '123', 7 => 'x'];
+
+        $object = $codec->decode($record);
+        $object->notes = 'Changed';
+
+        self::assertEquals(['notes' => 'Changed'] + $record, $this->createCodec()->encode($object));
+        self::assertArrayNotHasKey('isbn', $codec->encode(new TestDocumentA(1, 'Ada')));
+    }
+
+    public function testFieldsStayWithAnObjectThatIsNotLazy(): void
+    {
+        $codec = $this->createCodec(NullableIdentifier::class);
+        $record = ['id' => 1, 'isbn' => '123'];
+
+        self::assertEquals($record, $codec->encode($codec->decode($record)));
+    }
+
     public function testInvalidRecordsCannotBeDecoded(): void
     {
         $this->expectException(UnsupportedValue::class);
@@ -46,12 +76,18 @@ class MappedObjectCodecTest extends TestCase
         $this->createCodec()->encode('not an object');
     }
 
-    /** @return MappedObjectCodec<TestDocumentA> */
-    private function createCodec(): MappedObjectCodec
+    /**
+     * @param class-string<T> $className
+     *
+     * @return MappedObjectCodec<T>
+     *
+     * @template T of object
+     */
+    private function createCodec(string $className = TestDocumentA::class): MappedObjectCodec
     {
         $registry = new MetadataRegistry();
 
-        $metadata = $registry->getMetadata(TestDocumentA::class);
+        $metadata = $registry->getMetadata($className);
         $resolver = new UnresolvableReferenceResolver();
 
         return new class ($metadata, new JsonFormat(), $registry, $resolver) extends MappedObjectCodec {
@@ -74,8 +110,16 @@ class MappedObjectCodecTest extends TestCase
                 return $record[$name];
             }
 
+            /** @return array<array-key, mixed> */
+            protected function getFields(mixed $record): array
+            {
+                assert(is_array($record));
+
+                return get_object_vars((object) $record);
+            }
+
             /**
-             * @param array<string, mixed> $fields
+             * @param array<array-key, mixed> $fields
              *
              * @return array<string, mixed>
              */

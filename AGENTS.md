@@ -41,7 +41,9 @@ Each package is in `packages/<name>`, with its own `composer.json`, `phpunit.xml
 `packages/storage` (`alcaeus/storage`, namespace `Alcaeus\Storage`):
 
 - `src/Storage.php`: ties stores to adapters
-- `src/ObjectManager.php`: identity map, lazy references and reading. The `ReferenceResolver` of the mapping
+- `src/ObjectManager.php`: identity map, change tracking and flushing. The `ReferenceResolver` of the mapping
+- `src/ReferenceOrder.php`: orders writes so that referenced objects come first, and breaks cycles
+- `src/Test`: the contract tests that every adapter has to pass
 - `src/Adapter`: the adapter interfaces and `InMemoryAdapter`. Adapters never see objects or property names
 
 A dependency belongs in the `composer.json` of the package that uses it, and also in the root `composer.json`:

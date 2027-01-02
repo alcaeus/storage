@@ -14,6 +14,9 @@ final class ManagedObject
     /** @var mixed A record to hydrate the object with, instead of reading one */
     public mixed $record = null;
 
+    /** The record as it was last read or written. Null as long as the object is not loaded */
+    public ?StoredState $stored = null;
+
     /**
      * @param mixed  $identifier The PHP value of the identifier
      * @param string $key        Identifies the object within its store
@@ -22,6 +25,7 @@ final class ManagedObject
         public readonly string $storeName,
         public readonly mixed $identifier,
         public readonly string $key,
+        public ObjectState $state = ObjectState::Managed,
     ) {
     }
 }
