@@ -12,6 +12,7 @@ use MongoDB\Codec\DocumentCodec;
 use MongoDB\Codec\EncodeIfSupported;
 
 use function assert;
+use function iterator_to_array;
 
 /**
  * Stores a mapped object as a BSON document, with the identifier as "_id"
@@ -59,7 +60,15 @@ final class ObjectCodec extends MappedObjectCodec implements DocumentCodec
         return $record->get($name);
     }
 
-    /** @param array<string, mixed> $fields */
+    /** @return array<array-key, mixed> */
+    protected function getFields(mixed $record): array
+    {
+        assert($record instanceof BSONDocument);
+
+        return iterator_to_array($record);
+    }
+
+    /** @param array<array-key, mixed> $fields */
     public function createRecord(array $fields): BSONDocument
     {
         return BSONDocument::fromPHP($fields);

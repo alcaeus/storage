@@ -10,6 +10,7 @@ use stdClass;
 use function array_is_list;
 use function array_key_exists;
 use function assert;
+use function get_object_vars;
 use function is_array;
 
 /**
@@ -40,7 +41,15 @@ final class ObjectCodec extends MappedObjectCodec
         return ((array) $record)[$name] ?? null;
     }
 
-    /** @param array<string, mixed> $fields */
+    /** @return array<array-key, mixed> */
+    protected function getFields(mixed $record): array
+    {
+        assert(is_array($record) || $record instanceof stdClass);
+
+        return get_object_vars((object) $record);
+    }
+
+    /** @param array<array-key, mixed> $fields */
     public function createRecord(array $fields): stdClass
     {
         return (object) $fields;

@@ -111,6 +111,29 @@ class WritingTest extends TestCase
         self::assertSame(['begin', 'update nodes {"link":{"user":"grace"}}', 'commit'], $this->log->getArrayCopy());
     }
 
+    public function testUnmappedFieldsOfEmbeddedObjectsAreKept(): void
+    {
+        $this->users->adapter->insert('id', (object) ['id' => 'ada', 'fullName' => 'Ada']);
+        $this->users->adapter->insert('id', (object) ['id' => 'grace', 'fullName' => 'Grace']);
+        $link = (object) ['user' => 'ada', 'since' => 1843];
+        $this->nodes->adapter->insert('id', (object) ['id' => 1, 'parent' => 1, 'link' => $link]);
+
+        $node = $this->manager->find('nodes', 1);
+        self::assertInstanceOf(Node::class, $node);
+        self::assertNotNull($node->link);
+        $this->manager->flush();
+        self::assertCount(0, $this->log);
+
+        $node->link->user = $this->findUser('grace');
+        $this->manager->flush();
+        self::assertSame('update nodes {"link":{"user":"grace","since":1843}}', $this->log[1]);
+
+        // Another object is another value
+        $node->link = new Link($this->findUser('ada'));
+        $this->manager->flush();
+        self::assertSame('update nodes {"link":{"user":"ada"}}', $this->log[4]);
+    }
+
     public function testWritesToOneScopeShareATransaction(): void
     {
         $user = new User('ada', 'Ada');

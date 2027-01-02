@@ -32,7 +32,7 @@ interface HydratingCodec extends Codec
     public function encodeFields(object $object): array;
 
     /**
-     * @param array<string, mixed> $fields The encoded values, indexed by their name in the record
+     * @param array<array-key, mixed> $fields The encoded values, indexed by their name in the record
      *
      * @return mixed A record holding the fields
      */

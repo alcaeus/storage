@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 
 use function array_key_exists;
 use function assert;
+use function get_object_vars;
 use function is_array;
 
 /** Tests what a format gets from the base class, with plain arrays as records */
@@ -40,6 +41,18 @@ class MappedObjectCodecTest extends TestCase
 
         // The name is missing, while the notes have a default
         self::assertSame(['notes' => '', 'id' => 1], $codec->encode($codec->decode(['id' => 1])));
+    }
+
+    public function testFieldsThatAreNotMappedStayWithTheObject(): void
+    {
+        $codec = $this->createCodec();
+        $record = ['id' => 1, 'notes' => 'Hi', 'fullName' => 'Ada', 'isbn' => '123', 7 => 'x'];
+
+        $object = $codec->decode($record);
+        $object->notes = 'Changed';
+
+        self::assertEquals(['notes' => 'Changed'] + $record, $this->createCodec()->encode($object));
+        self::assertArrayNotHasKey('isbn', $codec->encode(new TestDocumentA(1, 'Ada')));
     }
 
     public function testInvalidRecordsCannotBeDecoded(): void
@@ -82,8 +95,16 @@ class MappedObjectCodecTest extends TestCase
                 return $record[$name];
             }
 
+            /** @return array<array-key, mixed> */
+            protected function getFields(mixed $record): array
+            {
+                assert(is_array($record));
+
+                return get_object_vars((object) $record);
+            }
+
             /**
-             * @param array<string, mixed> $fields
+             * @param array<array-key, mixed> $fields
              *
              * @return array<string, mixed>
              */

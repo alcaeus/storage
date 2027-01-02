@@ -106,8 +106,9 @@ Adapters declare capabilities through interfaces, so that a view or a read-only 
   otherwise make unchanged objects look changed.
 - `flush()` encodes again and compares field by field using `serialize()`. This also catches changes inside mutable
   embedded objects.
-- Only changed fields are written, so that fields the class does not map survive an update. This covers the fields of
-  the record itself: an embedded object that changed is replaced as a whole.
+- Only changed fields are written, so that fields the class does not map survive an update.
+- A changed embedded object is written as a whole, including the unmapped fields it was read with. The codec keeps them
+  with the object, so they follow it to another property or list position. A new or cloned object does not have them.
 - Ghosts that were never loaded are skipped.
 - Taking the snapshot loads embedded lazy objects. That is acceptable for now.
 - Changing the identifier of a managed object fails.
