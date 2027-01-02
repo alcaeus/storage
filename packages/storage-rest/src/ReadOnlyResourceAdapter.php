@@ -32,15 +32,16 @@ class ReadOnlyResourceAdapter implements Reader
 
     public function find(string $identifierField, mixed $identifier): ?stdClass
     {
-        $result = $this->transport->send($this->dialect->find($this->resource, $identifier));
+        $response = $this->transport->send($this->dialect->find($this->resource, $identifier));
 
-        return $result === null ? null : $this->dialect->record($result[1]);
+        return $response === null ? null : $this->dialect->record($this->transport->decode($response));
     }
 
     /** @return list<stdClass> */
     public function findBy(Query $query): array
     {
-        if ($query->limit === 0) {
+        $limit = $query instanceof QueryParameters ? $query->maxRecords : null;
+        if ($limit === 0) {
             return [];
         }
 
@@ -49,13 +50,13 @@ class ReadOnlyResourceAdapter implements Reader
 
         // A service may return fewer records than asked for, and say where to find the rest
         do {
-            [$response, $body] = $this->transport->send($call)
+            $response = $this->transport->send($call)
                 ?? throw new UnexpectedResponse('The resource was not found.');
-            $page = $this->dialect->page($call, $response, $body);
+            $page = $this->dialect->page($call, $response, $this->transport->decode($response));
             $records = [...$records, ...$page->records];
             $call = $page->next;
-        } while ($call !== null && ($query->limit === null || count($records) < $query->limit));
+        } while ($call !== null && ($limit === null || count($records) < $limit));
 
-        return array_slice($records, 0, $query->limit);
+        return array_slice($records, 0, $limit);
     }
 }

@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Alcaeus\Tests\Storage\Rest;
 
+use Alcaeus\Storage\Adapter\InMemoryQuery;
 use Alcaeus\Storage\Changes;
-use Alcaeus\Storage\Direction;
 use Alcaeus\Storage\Exception\NotWritable;
 use Alcaeus\Storage\Exception\UnsupportedQuery;
-use Alcaeus\Storage\Query;
 use Alcaeus\Storage\Rest\Call;
 use Alcaeus\Storage\Rest\DefaultDialect;
 use Alcaeus\Storage\Rest\Exception\RequestFailed;
 use Alcaeus\Storage\Rest\Exception\UnexpectedResponse;
 use Alcaeus\Storage\Rest\Page;
+use Alcaeus\Storage\Rest\QueryParameters;
 use Alcaeus\Storage\Rest\ReadOnlyResourceAdapter;
 use Alcaeus\Storage\Rest\ResourceAdapter;
 use Alcaeus\Storage\Rest\RestStorage;
@@ -23,7 +23,7 @@ use Alcaeus\Storage\Test\Model\Author;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
@@ -39,39 +39,45 @@ use function array_shift;
 #[CoversClass(Transport::class)]
 #[CoversClass(Call::class)]
 #[CoversClass(Page::class)]
+#[CoversClass(QueryParameters::class)]
 #[CoversClass(RequestFailed::class)]
 class DialectTest extends TestCase
 {
     public function testQueryParameters(): void
     {
-        $query = new Query(
-            ['name' => 'Ada Lovelace', 'active' => false],
-            ['name' => Direction::Ascending, 'id' => Direction::Descending],
-            10,
-            20,
-        );
+        $query = new QueryParameters(['name' => 'Ada Lovelace', 'active' => false, 'none' => null], 10);
 
         self::assertSame(
-            'authors?name=Ada%20Lovelace&active=false&sort=name%2C-id&limit=10&offset=20',
+            'authors?name=Ada%20Lovelace&active=false',
             (new DefaultDialect())->findBy('authors', $query)->path,
         );
-        self::assertSame('authors', (new DefaultDialect())->findBy('authors', new Query())->path);
+        self::assertSame('authors', (new DefaultDialect())->findBy('authors', new QueryParameters())->path);
     }
 
-    /** @param array<string, mixed> $criteria */
-    #[DataProvider('provideUnsupportedCriteria')]
-    public function testUnsupportedQueries(array $criteria): void
+    public function testQueriesOfOtherAdaptersAreNotSupported(): void
     {
         $this->expectException(UnsupportedQuery::class);
-        (new DefaultDialect())->findBy('authors', new Query($criteria, limit: 1));
+        (new DefaultDialect())->findBy('authors', new InMemoryQuery());
     }
 
-    /** @return iterable<string, array{array<string, mixed>}> */
-    public static function provideUnsupportedCriteria(): iterable
+    #[TestWith([''])]
+    #[TestWith(['.'])]
+    #[TestWith(['..'])]
+    public function testIdentifiersThatChangeTheUrl(string $identifier): void
     {
-        yield 'null' => [['name' => null]];
-        yield 'array' => [['tags' => ['a']]];
-        yield 'reserved name' => [['limit' => 5]];
+        $this->expectException(UnsupportedQuery::class);
+        (new DefaultDialect())->find('authors', $identifier);
+    }
+
+    public function testBodiesOfWritesAreNotRead(): void
+    {
+        $storage = $this->storage($this->client(new Response(201, body: 'Created')));
+        $manager = $storage->createObjectManager();
+        $author = new Author('ada', 'Ada');
+        $manager->persist('authors', $author);
+        $manager->flush();
+
+        self::assertSame($author, $manager->find('authors', 'ada'));
     }
 
     public function testRequests(): void
@@ -118,7 +124,7 @@ class DialectTest extends TestCase
         $storage = $this->storage($this->client(new Response(200, body: '{}')));
 
         $this->expectException(UnexpectedResponse::class);
-        $storage->createObjectManager()->findBy('authors');
+        $storage->createObjectManager()->findBy('authors', new QueryParameters());
     }
 
     public function testMissingResources(): void
@@ -128,7 +134,7 @@ class DialectTest extends TestCase
         self::assertInstanceOf(ResourceAdapter::class, $adapter);
 
         try {
-            $adapter->findBy(new Query());
+            $adapter->findBy(new QueryParameters());
             self::fail('Expected an exception');
         } catch (UnexpectedResponse) {
         }
@@ -161,7 +167,7 @@ class DialectTest extends TestCase
             new Response(200, [], '[{"id":"grace","name":"Grace"}]'),
         );
 
-        self::assertCount(2, $this->storage($client, $dialect)->createObjectManager()->findBy('authors'));
+        self::assertCount(2, $this->storage($client, $dialect)->createObjectManager()->findBy('authors', new QueryParameters()));
     }
 
     public function testReadOnlyResources(): void
@@ -171,7 +177,7 @@ class DialectTest extends TestCase
         $storage = new Storage();
         $storage->addStore('authors', Author::class, $rest->readOnlyResource('authors'));
 
-        self::assertSame([], $storage->createObjectManager()->findBy('authors', limit: 0));
+        self::assertSame([], $storage->createObjectManager()->findBy('authors', new QueryParameters(maxRecords: 0)));
 
         $this->expectException(NotWritable::class);
         $storage->createObjectManager()->persist('authors', new Author('ada', 'Ada'));

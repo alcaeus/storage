@@ -20,7 +20,7 @@ use const JSON_PRESERVE_ZERO_FRACTION;
 use const JSON_THROW_ON_ERROR;
 
 /**
- * Sends calls and decodes the responses
+ * Sends calls, and decodes the bodies of responses that are needed
  *
  * @internal
  */
@@ -35,13 +35,11 @@ final readonly class Transport
     }
 
     /**
-     * @return array{ResponseInterface, mixed}|null The response and its decoded body, or null if the service answered
-     *                                              with 404
+     * @return ResponseInterface|null The response, or null if the service answered with 404
      *
      * @throws RequestFailed
-     * @throws JsonException
      */
-    public function send(Call $call): ?array
+    public function send(Call $call): ?ResponseInterface
     {
         $uri = rtrim($this->baseUri, '/') . '/' . ltrim($call->path, '/');
         $request = $this->requestFactory->createRequest($call->method, $uri)->withHeader('Accept', 'application/json');
@@ -68,8 +66,14 @@ final readonly class Transport
             throw new RequestFailed($call, $response);
         }
 
+        return $response;
+    }
+
+    /** @throws JsonException */
+    public function decode(ResponseInterface $response): mixed
+    {
         $body = (string) $response->getBody();
 
-        return [$response, $body === '' ? null : json_decode($body, flags: JSON_THROW_ON_ERROR)];
+        return $body === '' ? null : json_decode($body, flags: JSON_THROW_ON_ERROR);
     }
 }
