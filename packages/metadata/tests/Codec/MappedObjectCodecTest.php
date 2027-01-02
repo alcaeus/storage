@@ -9,6 +9,7 @@ use Alcaeus\Metadata\Exception\Codec\UnsupportedValue;
 use Alcaeus\Metadata\Json\JsonFormat;
 use Alcaeus\Metadata\MetadataRegistry;
 use Alcaeus\Metadata\Reference\UnresolvableReferenceResolver;
+use Alcaeus\Tests\Metadata\Fixtures\NullableIdentifier;
 use Alcaeus\Tests\Metadata\Fixtures\TestDocumentA;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -55,6 +56,14 @@ class MappedObjectCodecTest extends TestCase
         self::assertArrayNotHasKey('isbn', $codec->encode(new TestDocumentA(1, 'Ada')));
     }
 
+    public function testFieldsStayWithAnObjectThatIsNotLazy(): void
+    {
+        $codec = $this->createCodec(NullableIdentifier::class);
+        $record = ['id' => 1, 'isbn' => '123'];
+
+        self::assertEquals($record, $codec->encode($codec->decode($record)));
+    }
+
     public function testInvalidRecordsCannotBeDecoded(): void
     {
         $this->expectException(UnsupportedValue::class);
@@ -67,12 +76,18 @@ class MappedObjectCodecTest extends TestCase
         $this->createCodec()->encode('not an object');
     }
 
-    /** @return MappedObjectCodec<TestDocumentA> */
-    private function createCodec(): MappedObjectCodec
+    /**
+     * @param class-string<T> $className
+     *
+     * @return MappedObjectCodec<T>
+     *
+     * @template T of object
+     */
+    private function createCodec(string $className = TestDocumentA::class): MappedObjectCodec
     {
         $registry = new MetadataRegistry();
 
-        $metadata = $registry->getMetadata(TestDocumentA::class);
+        $metadata = $registry->getMetadata($className);
         $resolver = new UnresolvableReferenceResolver();
 
         return new class ($metadata, new JsonFormat(), $registry, $resolver) extends MappedObjectCodec {
