@@ -40,10 +40,18 @@ final class RowCodec extends MappedObjectCodec
         return ((array) $record)[$name] ?? null;
     }
 
+    /** @return array<array-key, mixed> */
+    protected function getFields(mixed $record): array
+    {
+        assert(is_array($record) || $record instanceof stdClass);
+
+        return (array) $record;
+    }
+
     /**
-     * @param array<string, mixed> $fields
+     * @param array<array-key, mixed> $fields
      *
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     public function createRecord(array $fields): array
     {

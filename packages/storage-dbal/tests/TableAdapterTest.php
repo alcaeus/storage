@@ -12,9 +12,12 @@ use Alcaeus\Storage\DBAL\TableAdapter;
 use Alcaeus\Storage\DBAL\ViewAdapter;
 use Alcaeus\Storage\Exception\UnsupportedQuery;
 use Alcaeus\Storage\Test\AdapterContractTestCase;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Schema\Schema;
 use PHPUnit\Framework\Attributes\CoversClass;
+
+use function json_decode;
 
 #[CoversClass(DbalStorage::class)]
 #[CoversClass(SelectQuery::class)]
@@ -22,6 +25,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 #[CoversClass(ViewAdapter::class)]
 class TableAdapterTest extends AdapterContractTestCase
 {
+    private Connection $connection;
+
     private DbalStorage $dbal;
 
     protected function setUp(): void
@@ -58,15 +63,32 @@ class TableAdapterTest extends AdapterContractTestCase
         $comments->setPrimaryKey(['id']);
         $comments->addForeignKeyConstraint('comments', ['`replyTo`'], ['id']);
 
-        $connection = Database::connect();
-        Database::create($connection, $schema);
+        $this->connection = Database::connect();
+        Database::create($this->connection, $schema);
 
-        $this->dbal = new DbalStorage($connection);
+        $this->dbal = new DbalStorage($this->connection);
     }
 
     protected function createAdapter(string $storeName, string $className): StorageAdapter
     {
         return $this->dbal->table($storeName);
+    }
+
+    public function testUnmappedFieldsOfEmbeddedObjectsAreKept(): void
+    {
+        $this->createArticles();
+        $this->connection->update('articles', ['source' => '{"title":"Notes","year":1843,"isbn":"123"}'], ['id' => 'a1']);
+
+        $manager = $this->createManager();
+        $article = $this->article($manager, 'a1');
+        self::assertNotNull($article->source);
+        $article->source->title = 'Changed';
+        $manager->flush();
+
+        $source = $this->connection->fetchOne("SELECT source FROM articles WHERE id = 'a1'");
+        self::assertIsString($source);
+        // MySQL does not keep the order of the keys
+        self::assertEquals(['title' => 'Changed', 'year' => 1843, 'isbn' => '123'], json_decode($source, true));
     }
 
     public function testFindBy(): void
