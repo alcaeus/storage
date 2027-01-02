@@ -13,9 +13,11 @@
         <testsuite name="core">
             <directory>packages/*/tests</directory>
             <exclude>packages/metadata/tests/MongoDB</exclude>
+            <exclude>packages/storage-mongodb/tests</exclude>
         </testsuite>
         <testsuite name="mongodb">
             <directory>packages/metadata/tests/MongoDB</directory>
+            <directory>packages/storage-mongodb/tests</directory>
         </testsuite>
     </testsuites>
 

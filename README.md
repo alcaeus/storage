@@ -16,6 +16,7 @@ Libraries to map PHP objects to storage, and to read and write them.
 |---|---|
 | [`alcaeus/metadata`](packages/metadata/README.md) | Mapping metadata and codecs for BSON and JSON |
 | [`alcaeus/storage`](packages/storage/README.md) | Reads and writes mapped objects through storage adapters, with an in-memory adapter |
+| [`alcaeus/storage-mongodb`](packages/storage-mongodb/README.md) | MongoDB adapter |
 
 The [plan](docs/storage-plan.md) describes the packages that are still to come.
 
@@ -45,6 +46,9 @@ vendor/bin/phpunit
 vendor/bin/phpstan analyse
 vendor/bin/phpcs
 ```
+
+The tests of the MongoDB adapter are skipped unless `MONGODB_URI` names a server. Testing transactions needs a replica
+set.
 
 To check that a package declares all its dependencies, install and test it on its own:
 

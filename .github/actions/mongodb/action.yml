@@ -1,0 +1,14 @@
+name: 'Start MongoDB'
+description: 'Start a MongoDB replica set and set MONGODB_URI, for the tests that need a server'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Start a replica set
+      shell: bash
+      run: |
+        docker run --detach --name mongodb --publish 27017:27017 mongo:8 --replSet rs0
+        until docker exec mongodb mongosh --quiet --eval 'db.adminCommand("ping")'; do sleep 1; done
+        docker exec mongodb mongosh --quiet --eval 'rs.initiate({_id: "rs0", members: [{_id: 0, host: "localhost:27017"}]})'
+        until docker exec mongodb mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; do sleep 1; done
+        echo 'MONGODB_URI=mongodb://127.0.0.1:27017/?directConnection=true' >> "$GITHUB_ENV"

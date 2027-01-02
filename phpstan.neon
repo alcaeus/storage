@@ -3,4 +3,5 @@ parameters:
     paths:
         - packages/metadata/src
         - packages/storage/src
+        - packages/storage-mongodb/src
     treatPhpDocTypesAsCertain: false

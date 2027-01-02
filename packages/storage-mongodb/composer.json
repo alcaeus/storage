@@ -1,0 +1,37 @@
+{
+  "name": "alcaeus/storage-mongodb",
+  "description": "MongoDB adapter for alcaeus/storage",
+  "type": "library",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Andreas Braun",
+      "email": "work@alcaeus.org"
+    }
+  ],
+  "require": {
+    "php": "^8.4",
+    "ext-mongodb": "^2.1",
+    "alcaeus/metadata": "*@dev",
+    "alcaeus/storage": "*@dev",
+    "mongodb/mongodb": "^2.1"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^12.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "Alcaeus\\Storage\\MongoDB\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Alcaeus\\Tests\\Storage\\MongoDB\\": "tests/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "sort-packages": true
+  }
+}
