@@ -75,12 +75,8 @@ abstract class MappedObjectCodec implements HydratingCodec
             throw UnsupportedValue::invalidEncodableValue($value);
         }
 
-        $fields = [];
-        foreach ($this->metadata->fields as $field) {
-            $fields[$this->fieldName($field)] = $this->codecForField($field)->encode($field->getValue($value));
-        }
-
-        return $this->createRecord($fields);
+        // Records may lack fields, such as ones written before a property was added, which leaves the property unset
+        return $this->createRecord($this->encodeFields($value));
     }
 
     public function decodeIdentifier(mixed $record): mixed

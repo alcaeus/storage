@@ -34,6 +34,14 @@ class MappedObjectCodecTest extends TestCase
         self::assertEquals($record, $codec->encode($object));
     }
 
+    public function testPropertiesThatAreNotSetAreLeftOut(): void
+    {
+        $codec = $this->createCodec();
+
+        // The name is missing, while the notes have a default
+        self::assertSame(['notes' => '', 'id' => 1], $codec->encode($codec->decode(['id' => 1])));
+    }
+
     public function testInvalidRecordsCannotBeDecoded(): void
     {
         $this->expectException(UnsupportedValue::class);
