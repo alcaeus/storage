@@ -12,7 +12,7 @@
   "require": {
     "php": "^8.4",
     "alcaeus/metadata": "*@dev",
-    "symfony/polyfill-php86": "^1.33",
+    "symfony/polyfill-php86": "^1.35",
     "symfony/type-info": "^7.3 || ^8.0"
   },
   "require-dev": {
