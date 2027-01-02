@@ -5,4 +5,5 @@ parameters:
         - packages/storage/src
         - packages/storage-mongodb/src
         - packages/storage-dbal/src
+        - packages/storage-rest/src
     treatPhpDocTypesAsCertain: false

@@ -52,6 +52,9 @@ Its tests are skipped unless `MONGODB_URI` is set.
 `packages/storage-dbal` (`alcaeus/storage-dbal`, namespace `Alcaeus\Storage\DBAL`) is the SQL adapter and `SqlFormat`.
 Its tests run on SQLite, or on the database that `DATABASE_URL` names.
 
+`packages/storage-rest` (`alcaeus/storage-rest`, namespace `Alcaeus\Storage\Rest`) is the adapter for REST services.
+What differs between services belongs in the `Dialect`. Its tests run against a fake PSR-18 client.
+
 A dependency belongs in the `composer.json` of the package that uses it, and also in the root `composer.json`:
 requirements of a single adapter only as `require-dev` and `suggest` there. A new package also needs an entry in the
 root `replace`, `autoload` and `autoload-dev`, in `phpstan.neon`, and in the `package` job of the tests workflow.

@@ -18,8 +18,9 @@ Libraries to map PHP objects to storage, and to read and write them.
 | [`alcaeus/storage`](packages/storage/README.md) | Reads and writes mapped objects through storage adapters, with an in-memory adapter |
 | [`alcaeus/storage-mongodb`](packages/storage-mongodb/README.md) | MongoDB adapter |
 | [`alcaeus/storage-dbal`](packages/storage-dbal/README.md) | SQL adapter, using Doctrine DBAL |
+| [`alcaeus/storage-rest`](packages/storage-rest/README.md) | Adapter for REST services speaking JSON |
 
-The [plan](docs/storage-plan.md) describes the packages that are still to come.
+The [plan](docs/storage-plan.md) describes the design.
 
 ## Installation
 

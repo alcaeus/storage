@@ -1,0 +1,39 @@
+{
+  "name": "alcaeus/storage-rest",
+  "description": "Adapter for alcaeus/storage that reads and writes REST services speaking JSON",
+  "type": "library",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Andreas Braun",
+      "email": "work@alcaeus.org"
+    }
+  ],
+  "require": {
+    "php": "^8.4",
+    "alcaeus/metadata": "*@dev",
+    "alcaeus/storage": "*@dev",
+    "psr/http-client": "^1.0",
+    "psr/http-factory": "^1.0",
+    "psr/http-message": "^1.1 || ^2.0"
+  },
+  "require-dev": {
+    "nyholm/psr7": "^1.8.2",
+    "phpunit/phpunit": "^12.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "Alcaeus\\Storage\\Rest\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Alcaeus\\Tests\\Storage\\Rest\\": "tests/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "sort-packages": true
+  }
+}
