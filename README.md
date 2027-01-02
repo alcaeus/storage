@@ -47,6 +47,7 @@ $user = $storage->createObjectManager()->find('users', 'ada');
 - [Mapping classes](docs/mapping.md)
 - [Working with objects](docs/objects.md)
 - [Adapters and queries](docs/adapters.md)
+- [References between stores](docs/references-between-stores.md)
 - [Writing an adapter](docs/custom-adapters.md)
 
 ## Packages

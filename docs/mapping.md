@@ -97,7 +97,7 @@ class Task
 ```
 
 The record holds the identifiers. The two stores may use different adapters, such as a task in MongoDB that refers to a
-user in a SQL table. There is no inverse side: to list the tasks of a parent, [query](adapters.md) for them.
+user in a SQL table, as [this example](references-between-stores.md) shows. There is no inverse side: to list the tasks of a parent, [query](adapters.md) for them.
 
 MongoDB can store a DBRef instead of the identifier with `#[Alcaeus\Metadata\MongoDB\DbReference(store: 'users')]`.
 
