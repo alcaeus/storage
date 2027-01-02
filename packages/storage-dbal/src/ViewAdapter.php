@@ -101,13 +101,9 @@ class ViewAdapter implements Reader
 
     private function where(QueryBuilder $builder, string $field, mixed $value): void
     {
-        $column = $this->quote($field);
-
-        $builder->andWhere($value === null
-            ? $builder->expr()->isNull($column)
-            : $builder->expr()->eq(
-                $column,
-                $builder->createPositionalParameter($this->parameter($value), $this->type($value)),
-            ));
+        $builder->andWhere($builder->expr()->eq(
+            $this->quote($field),
+            $builder->createPositionalParameter($this->parameter($value), $this->type($value)),
+        ));
     }
 }
