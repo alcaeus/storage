@@ -6,11 +6,24 @@ Part of the [storage monorepo](../../README.md).
 > This library is currently experimental and not yet ready for production use.
 > The API may change significantly between versions. Use at your own risk.
 
-A library to parse and manage mapping metadata for PHP classes stored in MongoDB. It reads attributes and property
-types, and a format provides the codecs to convert between objects and what is stored. BSON for MongoDB and JSON are
-included.
+The mapping library of Alcaeus Storage. It reads attributes and property types, and a format provides the codecs to
+convert between objects and what is stored. BSON for MongoDB and JSON are included.
+
+It only converts. To read and write objects, use [`alcaeus/storage`](../storage/README.md).
 
 Classes only describe objects. A store ties a class to a place, such as a collection, and to the format used there.
+
+## The packages
+
+| Package | What it does |
+|---|---|
+| **`alcaeus/metadata`** (this package) | Maps classes: attributes, codecs and formats for BSON and JSON |
+| [`alcaeus/storage`](../storage/README.md) | Reads and writes mapped objects: the object manager, adapter interfaces and an in-memory adapter |
+| [`alcaeus/storage-mongodb`](../storage-mongodb/README.md) | Adapter for MongoDB |
+| [`alcaeus/storage-dbal`](../storage-dbal/README.md) | Adapter for SQL databases, using Doctrine DBAL |
+| [`alcaeus/storage-rest`](../storage-rest/README.md) | Adapter for REST services speaking JSON |
+
+The [documentation](../../docs/README.md) shows how to use them together.
 
 ## Features
 

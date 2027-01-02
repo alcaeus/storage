@@ -3,11 +3,28 @@
 Part of the [storage monorepo](../../README.md).
 
 The SQL adapter for [`alcaeus/storage`](../storage/README.md), using [Doctrine DBAL](https://github.com/doctrine/dbal)
-without the ORM. Installing the monorepo does not add DBAL:
+without the ORM.
+
+## Installation
+
+The packages are not published on Packagist yet. [Install the monorepo](../../README.md#installation), which does not
+add DBAL:
 
 ```bash
 composer require doctrine/dbal
 ```
+
+## The packages
+
+| Package | What it does |
+|---|---|
+| [`alcaeus/metadata`](../metadata/README.md) | Maps classes: attributes, codecs and formats for BSON and JSON |
+| [`alcaeus/storage`](../storage/README.md) | Reads and writes mapped objects: the object manager, adapter interfaces and an in-memory adapter |
+| [`alcaeus/storage-mongodb`](../storage-mongodb/README.md) | Adapter for MongoDB |
+| **`alcaeus/storage-dbal`** (this package) | Adapter for SQL databases, using Doctrine DBAL |
+| [`alcaeus/storage-rest`](../storage-rest/README.md) | Adapter for REST services speaking JSON |
+
+The [documentation](../../docs/README.md) shows how to use them together.
 
 ## Usage
 
