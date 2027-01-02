@@ -26,6 +26,7 @@ Only classes with an `#[Id]` can be managed.
 - There is one object per store and identifier. `find()` returns an object the manager knows without reading it again.
 - References are lazy objects that are loaded on first access. Accessing one without a record throws `ObjectNotFound`.
   The manager keeps such an object, so persisting another one with its identifier throws `DuplicateIdentifier`.
+  If the adapter is a `BatchReader`, all other references of the store that are still to be read are read with it.
 - `hydrate()` returns the object for a record that you read yourself, for example with a query of the database's client.
 
 ## Writing
@@ -79,6 +80,7 @@ interfaces it implements.
 |------------------|-----------------------------------------------------------------------------------------------------|
 | `StorageAdapter` | `format()`                                                                                          |
 | `Reader`         | `find($identifierField, $identifier)`, `findBy($query)`                                             |
+| `BatchReader`    | `findMany($identifierField, $identifiers)`                                                          |
 | `Writer`         | `insert($identifierField, $record)`, `update($identifierField, $identifier, $changes, $record)`, `delete($identifierField, $identifier)` |
 | `Transactional`  | `transactionScope()`, `transactional($operations)`                                                  |
 

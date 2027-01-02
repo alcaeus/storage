@@ -132,6 +132,18 @@ abstract class AdapterContractTestCase extends TestCase
         $this->assertFlushFails($manager, RecordNotFound::class);
     }
 
+    public function testSeveralReferencesAreRead(): void
+    {
+        $this->createArticles();
+        $manager = $this->createManager();
+        $articles = [$this->article($manager, 'a1'), $this->article($manager, 'a2'), $this->article($manager, 'a3')];
+
+        self::assertSame(
+            ['Ada', 'Grace', 'Ada'],
+            array_map(static fn (Article $article) => $article->author->name, $articles),
+        );
+    }
+
     public function testNewObjectsMayReferToEachOther(): void
     {
         $manager = $this->createManager();

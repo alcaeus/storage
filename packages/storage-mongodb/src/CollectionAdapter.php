@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Alcaeus\Storage\MongoDB;
 
 use Alcaeus\Metadata\Format\Format;
-use Alcaeus\Storage\Adapter\Reader;
+use Alcaeus\Storage\Adapter\BatchReader;
 use Alcaeus\Storage\Adapter\Writer;
 use Alcaeus\Storage\Changes;
 use Alcaeus\Storage\Exception\RecordNotFound;
@@ -23,7 +23,7 @@ use function is_object;
 use function sprintf;
 
 /** Reads and writes the documents of a collection */
-class CollectionAdapter implements Reader, Writer
+class CollectionAdapter implements BatchReader, Writer
 {
     /** Documents are read as they are, and the codecs convert them */
     private const TYPE_MAP = ['root' => 'bson'];
@@ -50,6 +50,19 @@ class CollectionAdapter implements Reader, Writer
         assert($document === null || $document instanceof Document);
 
         return $document;
+    }
+
+    /**
+     * @param non-empty-list<mixed> $identifiers
+     *
+     * @return iterable<mixed>
+     */
+    public function findMany(string $identifierField, array $identifiers): iterable
+    {
+        return $this->collection->find(
+            (object) [$identifierField => ['$in' => $identifiers]],
+            ['typeMap' => self::TYPE_MAP, ...$this->options()],
+        );
     }
 
     /** @return iterable<mixed> */

@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Alcaeus\Storage\DBAL;
 
 use Alcaeus\Metadata\Format\Format;
-use Alcaeus\Storage\Adapter\Reader;
+use Alcaeus\Storage\Adapter\BatchReader;
 use Alcaeus\Storage\Exception\UnsupportedQuery;
 use Alcaeus\Storage\Query;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 
+use function array_chunk;
 use function array_map;
 use function explode;
 use function implode;
@@ -22,7 +23,7 @@ use function sprintf;
 use function var_export;
 
 /** Reads the rows of a view */
-class ViewAdapter implements Reader
+class ViewAdapter implements BatchReader
 {
     /** @internal Use DbalStorage */
     public function __construct(
@@ -46,6 +47,31 @@ class ViewAdapter implements Reader
         $row = $builder->executeQuery()->fetchAssociative();
 
         return $row === false ? null : $row;
+    }
+
+    /**
+     * @param non-empty-list<mixed> $identifiers
+     *
+     * @return iterable<array<string, mixed>>
+     */
+    public function findMany(string $identifierField, array $identifiers): iterable
+    {
+        // Databases limit the number of parameters of a query
+        foreach (array_chunk($identifiers, 1000) as $chunk) {
+            $builder = $this->select();
+            $placeholders = array_map(
+                fn (mixed $identifier) => $builder->createPositionalParameter(
+                    $this->parameter($identifier),
+                    $this->type($identifier),
+                ),
+                $chunk,
+            );
+            $builder->where($builder->expr()->in($this->quote($identifierField), $placeholders));
+
+            foreach ($builder->executeQuery()->fetchAllAssociative() as $row) {
+                yield $row;
+            }
+        }
     }
 
     /** @return list<array<string, mixed>> */

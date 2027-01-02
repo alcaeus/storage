@@ -1,6 +1,6 @@
 # Storage component
 
-Status: accepted, being implemented
+Status: all steps implemented
 
 ## Goal
 
@@ -226,7 +226,7 @@ One pull request each.
 - [x] **5. MongoDB adapter.**
 - [x] **6. SQL adapter.** `SqlFormat` and the DBAL adapter.
 - [x] **7. REST adapter.**
-- [ ] **8. Batch loading.** Load pending references of a store in one query, to avoid one per object.
+- [x] **8. Batch loading.** Load pending references of a store in one query, to avoid one per object.
 
 Steps 5 to 7 do not depend on each other. SQL tests the design hardest (foreign keys, flat rows), so its needs are part of the design above rather than an afterthought.
 

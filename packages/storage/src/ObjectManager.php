@@ -13,6 +13,7 @@ use Alcaeus\Metadata\Reference\ReadsIdentifiers;
 use Alcaeus\Metadata\Reference\ReferenceResolver;
 use Alcaeus\Metadata\StoreMetadata;
 use Alcaeus\Metadata\Type\ReferenceType;
+use Alcaeus\Storage\Adapter\BatchReader;
 use Alcaeus\Storage\Adapter\Reader;
 use Alcaeus\Storage\Adapter\Transactional;
 use Alcaeus\Storage\Adapter\Writer;
@@ -66,6 +67,9 @@ final class ObjectManager implements ReferenceResolver
 
     /** @var WeakMap<object, ManagedObject> */
     private WeakMap $managed;
+
+    /** @var array<string, array<string, object>> Objects that have not been read yet, by store and key */
+    private array $unread = [];
 
     /** @var array<string, HydratingCodec> */
     private array $codecs = [];
@@ -151,6 +155,7 @@ final class ObjectManager implements ReferenceResolver
         }
 
         $this->managed[$object]->record = $record;
+        unset($this->unread[$storeName][$key]);
 
         try {
             $class->initializeLazyObject($object);
@@ -158,6 +163,8 @@ final class ObjectManager implements ReferenceResolver
             // Nothing is known about an object that could not be hydrated
             if ($isNew) {
                 unset($this->objects[$storeName][$key], $this->managed[$object]);
+            } else {
+                $this->unread[$storeName][$key] = $object;
             }
 
             throw $exception;
@@ -337,6 +344,8 @@ final class ObjectManager implements ReferenceResolver
         // Without any other property there is nothing to load
         if (! $metadata->class->isUninitializedLazyObject($object)) {
             $managed->stored = new StoredState();
+        } else {
+            $this->unread[$storeName][$key] = $object;
         }
 
         $this->managed[$object] = $managed;
@@ -347,10 +356,11 @@ final class ObjectManager implements ReferenceResolver
 
     private function load(object $object, ManagedObject $managed): void
     {
-        $record = $managed->record ?? $this->read($managed->storeName, $managed->identifier);
+        $record = $managed->record ?? $this->readReference($managed);
         if ($record === null) {
             // Stays in the identity map: objects refer to it, so no other one may take its identifier
             $managed->state = ObjectState::Missing;
+            unset($this->unread[$managed->storeName][(string) $managed->key]);
 
             throw new ObjectNotFound($managed->storeName, $managed->identifier);
         }
@@ -361,6 +371,8 @@ final class ObjectManager implements ReferenceResolver
             $managed->state = ObjectState::Managed;
         }
 
+        unset($this->unread[$managed->storeName][(string) $managed->key]);
+
         // Taken from the encoded object, as loose decoding would make unchanged objects look changed
         [$fields, $references] = $this->encodeFields($object, $managed->storeName, new References(requirePersisted: false));
         $managed->stored = new StoredState(
@@ -368,6 +380,42 @@ final class ObjectManager implements ReferenceResolver
             $references,
             $this->nullableReferences($object, $managed->storeName),
         );
+    }
+
+    /**
+     * Reads the record of a referenced object. Where the location can, the records of all other objects of the store
+     * that are still to be read come along, so that accessing them does not take a query each
+     */
+    private function readReference(ManagedObject $managed): mixed
+    {
+        $storeName = $managed->storeName;
+        $adapter = $this->reader($storeName);
+        $unread = $this->unread[$storeName] ?? [];
+
+        if (! $adapter instanceof BatchReader || count($unread) < 2 || ! isset($unread[(string) $managed->key])) {
+            return $this->read($storeName, $managed->identifier);
+        }
+
+        $codec = $this->codec($storeName);
+        $property = $this->identifierField($storeName)->propertyName;
+        $identifiers = [];
+        foreach ($unread as $object) {
+            $identifiers[] = $codec->fieldCodec($property)->encode($this->managed[$object]->identifier);
+        }
+
+        foreach ($adapter->findMany($codec->storedFieldName($property), $identifiers) as $record) {
+            $object = $unread[$this->key($storeName, $codec->decodeIdentifier($record))] ?? null;
+            if ($object === null) {
+                continue;
+            }
+
+            $this->managed[$object]->record = $record;
+        }
+
+        // Objects without a record are read on their own when accessed, which reports that there is none
+        unset($this->unread[$storeName]);
+
+        return $managed->record;
     }
 
     private function read(string $storeName, mixed $identifier): mixed
@@ -793,7 +841,7 @@ final class ObjectManager implements ReferenceResolver
     /** Forgets an object that was never written */
     private function forget(object $object, ManagedObject $managed): void
     {
-        unset($this->objects[$managed->storeName][$managed->key]);
+        unset($this->objects[$managed->storeName][$managed->key], $this->unread[$managed->storeName][$managed->key]);
         unset($this->new[spl_object_id($object)], $this->managed[$object]);
     }
 
@@ -802,7 +850,7 @@ final class ObjectManager implements ReferenceResolver
      */
     private function discard(ManagedObject $managed): void
     {
-        unset($this->objects[$managed->storeName][$managed->key]);
+        unset($this->objects[$managed->storeName][$managed->key], $this->unread[$managed->storeName][$managed->key]);
         $managed->state = ObjectState::Gone;
     }
 
