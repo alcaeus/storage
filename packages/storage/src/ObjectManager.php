@@ -176,7 +176,7 @@ final class ObjectManager implements ReferenceResolver
     public function persist(string $storeName, object $object): void
     {
         $managed = $this->managed[$object] ?? null;
-        if ($managed !== null && $managed->state !== ObjectState::Gone) {
+        if ($managed !== null && $managed->state !== ObjectState::Gone && $managed->state !== ObjectState::Missing) {
             if ($managed->storeName !== $storeName) {
                 throw new StoreMismatch($storeName, $managed->storeName);
             }
@@ -220,7 +220,7 @@ final class ObjectManager implements ReferenceResolver
     public function remove(object $object): void
     {
         $managed = $this->managed[$object] ?? null;
-        if ($managed === null || $managed->state === ObjectState::Gone) {
+        if ($managed === null || $managed->state === ObjectState::Gone || $managed->state === ObjectState::Missing) {
             throw new NotManaged($object::class);
         }
 
@@ -300,7 +300,7 @@ final class ObjectManager implements ReferenceResolver
 
         // A reference to a deleted or missing record may be kept, but no new one can be written
         if (
-            $managed->state === ObjectState::Gone
+            ($managed->state === ObjectState::Gone || $managed->state === ObjectState::Missing)
             && $this->references->requirePersisted
             && ! isset($this->references->known[spl_object_id($object)])
         ) {
@@ -347,20 +347,19 @@ final class ObjectManager implements ReferenceResolver
 
     private function load(object $object, ManagedObject $managed): void
     {
-        // Found to have no record before. Another object may have taken its identifier since, which this one must not replace
-        if ($managed->state === ObjectState::Gone) {
-            throw new ObjectNotFound($managed->storeName, $managed->identifier);
-        }
-
         $record = $managed->record ?? $this->read($managed->storeName, $managed->identifier);
         if ($record === null) {
-            // The reference leads nowhere, so another object with the identifier can be persisted
-            $this->discard($managed);
+            // Stays in the identity map: objects refer to it, so no other one may take its identifier
+            $managed->state = ObjectState::Missing;
 
             throw new ObjectNotFound($managed->storeName, $managed->identifier);
         }
 
         $this->codec($managed->storeName)->hydrate($object, $record);
+        // The record of a missing reference may have been written elsewhere since
+        if ($managed->state === ObjectState::Missing) {
+            $managed->state = ObjectState::Managed;
+        }
 
         // Taken from the encoded object, as loose decoding would make unchanged objects look changed
         [$fields, $references] = $this->encodeFields($object, $managed->storeName, new References(requirePersisted: false));

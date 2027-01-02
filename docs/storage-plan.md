@@ -98,7 +98,7 @@ Adapters declare capabilities through interfaces, so that a view or a read-only 
   of another store.
 - `find()` returns the managed object without reading it again. `findBy()` reads, but returns managed objects unchanged.
 - References are lazy ghosts that are loaded through the adapter on first access, and fail with `ObjectNotFound` if
-  there is no record.
+  there is no record. The ghost keeps its identifier then, so that there are never two objects for one record.
 
 ### Change tracking
 

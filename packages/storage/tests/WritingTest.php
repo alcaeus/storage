@@ -29,7 +29,6 @@ use Alcaeus\Tests\Storage\Fixtures\RecordingAdapter;
 use Alcaeus\Tests\Storage\Fixtures\User;
 use ArrayObject;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use stdClass;
@@ -327,13 +326,24 @@ class WritingTest extends TestCase
         self::assertNotNull($this->users->adapter->find('id', 'ada'));
     }
 
-    public function testMissingRecordsCanBeCreated(): void
+    public function testMissingRecordsThatAreReferencedCannotBePersisted(): void
     {
         $this->users->adapter->insert('id', (object) ['id' => 'ada', 'fullName' => 'Ada', 'mentor' => 'ghost']);
-        $ada = $this->findUser('ada');
-        $ghost = $ada->mentor;
+        $ghost = $this->findUser('ada')->mentor;
         self::assertNotNull($ghost);
-        self::assertNull($this->manager->find('users', 'ghost'));
+
+        // Looking for the record makes no difference
+        foreach ([false, true] as $find) {
+            if ($find) {
+                self::assertNull($this->manager->find('users', 'ghost'));
+            }
+
+            try {
+                $this->manager->persist('users', new User('ghost', 'Ghost'));
+                self::fail('Expected an exception');
+            } catch (DuplicateIdentifier) {
+            }
+        }
 
         try {
             $this->manager->persist('users', $ghost);
@@ -341,40 +351,35 @@ class WritingTest extends TestCase
         } catch (ObjectNotFound) {
         }
 
-        $this->manager->persist('users', new User('ghost', 'Ghost'));
-        // The record still refers to the identifier, which is no change
-        $ada->name = 'Countess';
-        $this->manager->flush();
+        try {
+            $this->manager->remove($ghost);
+            self::fail('Expected an exception');
+        } catch (NotManaged) {
+        }
 
-        self::assertSame(['begin', 'insert users', 'update users', 'commit'], $this->summary());
-        self::assertSame('ghost', $this->users->adapter->find('id', 'ada')?->mentor);
+        $this->manager->flush();
+        self::assertCount(0, $this->log);
+
+        // A record written elsewhere is found
+        $this->users->adapter->insert('id', (object) ['id' => 'ghost', 'fullName' => 'Ghost']);
+        self::assertSame($ghost, $this->manager->find('users', 'ghost'));
+        $ghost->name = 'Renamed';
+        $this->manager->flush();
+        self::assertSame('Renamed', $this->users->adapter->find('id', 'ghost')?->fullName);
     }
 
-    #[TestWith([false])]
-    #[TestWith([true])]
-    public function testOldReferencesToAMissingRecordDoNotTouchItsReplacement(bool $flushFirst): void
+    public function testMissingRecordsCannotBeNewlyReferenced(): void
     {
         $this->users->adapter->insert('id', (object) ['id' => 'ada', 'fullName' => 'Ada', 'mentor' => 'ghost']);
         $ghost = $this->findUser('ada')->mentor;
-        self::assertNotNull($ghost);
         self::assertNull($this->manager->find('users', 'ghost'));
-        $user = new User('ghost', 'Ghost');
-        $this->manager->persist('users', $user);
-        if ($flushFirst) {
-            $this->manager->flush();
-        }
 
-        try {
-            $ghost->name;
-            self::fail('Expected an exception');
-        } catch (ObjectNotFound) {
-        }
+        $grace = new User('grace', 'Grace');
+        $grace->mentor = $ghost;
+        $this->manager->persist('users', $grace);
 
-        self::assertSame($user, $this->manager->find('users', 'ghost'));
-
-        $user->name = 'Renamed';
+        $this->expectException(UnpersistedReference::class);
         $this->manager->flush();
-        self::assertSame('Renamed', $this->users->adapter->find('id', 'ghost')?->fullName);
     }
 
     public function testLongChainsOfNewObjectsAreWritten(): void

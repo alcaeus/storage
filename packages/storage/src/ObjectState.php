@@ -10,6 +10,8 @@ enum ObjectState
     case New;
     case Managed;
     case Removed;
-    /** Without a record: it was deleted, or it is a reference to nothing. Not in the identity map */
+    /** A reference that no record was found for. Stays in the identity map, as objects refer to it */
+    case Missing;
+    /** Deleted. Not in the identity map */
     case Gone;
 }
