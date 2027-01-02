@@ -77,6 +77,17 @@ class SqlFormatTest extends TestCase
         self::assertEquals(new Price(5), $stored->price);
     }
 
+    public function testRowsKeepTheFieldsTheirClassDoesNotMap(): void
+    {
+        $codec = $this->codec(Type::object(Record::class));
+        $id = (string) Uuid::v7();
+
+        $row = $codec->encode($codec->decode(['id' => $id, 'extra' => 1]));
+
+        self::assertIsArray($row);
+        self::assertSame(1, $row['extra']);
+    }
+
     public function testViewsAreOnlyRead(): void
     {
         $this->storage->addStore('view', Record::class, $this->dbal->view('records'));
